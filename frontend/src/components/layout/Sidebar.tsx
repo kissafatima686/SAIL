@@ -1,5 +1,6 @@
 import { ChevronLeft, ChevronRight, Shield, X } from 'lucide-react'
 import { NavLink } from 'react-router-dom'
+import { getProfileInitials, useActiveProfile } from '../../hooks/useActiveProfile'
 import type { SystemHealthStatus } from '../../types/sail'
 import { NAV_ITEMS } from './navigation'
 
@@ -18,6 +19,9 @@ export function Sidebar({
   onCloseMobile,
   health,
 }: SidebarProps) {
+  const activeProfile = useActiveProfile()
+  const initials = getProfileInitials(activeProfile.fullName)
+
   const sidebarContent = (isMobile: boolean) => {
     const isCollapsed = !isMobile && collapsed
 
@@ -26,9 +30,18 @@ export function Sidebar({
         {/* Brand Header */}
         <div className="flex h-16 items-center justify-between px-4 border-b border-sail-border/70">
           <div className="flex items-center gap-3 overflow-hidden">
-            <div className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500/20 to-violet-500/25 border border-cyan-500/40 shadow-glow-cyan">
+            <div
+              className="relative flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-gradient-to-br from-cyan-500/20 to-violet-500/25 border border-cyan-500/40 shadow-glow-cyan"
+              title={health.backendConnected ? 'Backend Online' : 'Backend Offline'}
+            >
               <Shield className="h-5 w-5 text-cyan-400" />
-              <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full bg-violet-400 ring-2 ring-sail-surface" />
+              <span
+                className={`absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full ring-2 ring-sail-surface ${
+                  health.backendConnected
+                    ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]'
+                    : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.85)]'
+                }`}
+              />
             </div>
             {!isCollapsed && (
               <div className="min-w-0">
@@ -113,55 +126,39 @@ export function Sidebar({
           })}
         </nav>
 
-        {/* Bottom Status, User Profile & Collapse Control */}
+        {/* Bottom User Profile & Collapse Control */}
         <div className="border-t border-sail-border/70 p-3 space-y-2.5">
-          {/* Accurate System Status Indicator */}
-          <div
-            className={`flex items-center gap-2.5 rounded-lg bg-sail-panel/80 border border-sail-border/70 px-2.5 py-2 ${
+          {/* Current User Profile Chip */}
+          <NavLink
+            to="/profile"
+            onClick={() => isMobile && onCloseMobile()}
+            className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 transition-colors hover:bg-sail-panel/80 ${
               isCollapsed ? 'justify-center' : ''
             }`}
-            title={health.detail}
+            title={isCollapsed ? `${activeProfile.fullName} (${activeProfile.role})` : undefined}
           >
-            <span
-              className={`h-2.5 w-2.5 shrink-0 rounded-full ${
-                health.backendConnected
-                  ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.8)]'
-                  : 'bg-amber-400'
-              }`}
-            />
-            {!isCollapsed && (
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-xs font-medium text-slate-200">
-                  {health.backendConnected ? 'API Connected' : 'UI Preview Mode'}
-                </p>
-                <p className="truncate font-mono text-[10px] text-slate-400">
-                  {health.modelVersion}
-                </p>
+            {activeProfile.avatarDataUrl ? (
+              <img
+                src={activeProfile.avatarDataUrl}
+                alt={activeProfile.fullName}
+                className="h-8 w-8 shrink-0 rounded-full border border-cyan-500/50 object-cover"
+              />
+            ) : (
+              <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500/30 to-violet-500/30 border border-slate-600 text-xs font-semibold text-cyan-200">
+                {initials}
               </div>
             )}
-          </div>
-
-          {/* Current User Profile Chip */}
-          <div
-            className={`flex items-center gap-2.5 rounded-lg px-2 py-1.5 ${
-              isCollapsed ? 'justify-center' : ''
-            }`}
-            title={isCollapsed ? 'Human Supervisor (SOC Analyst)' : undefined}
-          >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500/30 to-violet-500/30 border border-slate-600 text-xs font-semibold text-cyan-200">
-              HS
-            </div>
             {!isCollapsed && (
               <div className="min-w-0 flex-1">
                 <p className="truncate text-xs font-semibold text-slate-200">
-                  Human Supervisor
+                  {activeProfile.fullName}
                 </p>
                 <p className="truncate text-[11px] text-slate-400">
-                  SOC Lead · SAIL v1.0.0
+                  {activeProfile.role}
                 </p>
               </div>
             )}
-          </div>
+          </NavLink>
 
           {/* Collapse / Expand Toggle (Desktop Only) */}
           {!isMobile && (

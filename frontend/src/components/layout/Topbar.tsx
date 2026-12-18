@@ -7,11 +7,10 @@ import {
   Search,
   Settings,
   User,
-  Wifi,
-  WifiOff,
 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
+import { getProfileInitials, useActiveProfile } from '../../hooks/useActiveProfile'
 import type { NotificationItem, SystemHealthStatus } from '../../types/sail'
 import { NAV_ITEMS } from './navigation'
 
@@ -32,20 +31,28 @@ export function Topbar({
 }: TopbarProps) {
   const location = useLocation()
   const navigate = useNavigate()
+  const activeProfile = useActiveProfile()
+  const initials = getProfileInitials(activeProfile.fullName)
   const [searchQuery, setSearchQuery] = useState('')
   const [searchOpen, setSearchOpen] = useState(false)
   const [notifOpen, setNotifOpen] = useState(false)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
 
-  const activeNav = useMemo(
-    () =>
+  const activeNav = useMemo(() => {
+    if (location.pathname.startsWith('/profile')) {
+      return {
+        label: 'Profile',
+        subtitle: 'Supervisor Account & Preferences',
+      }
+    }
+    return (
       NAV_ITEMS.find((n) =>
         n.path === '/'
           ? location.pathname === '/'
           : location.pathname.startsWith(n.path),
-      ) ?? NAV_ITEMS[0],
-    [location.pathname],
-  )
+      ) ?? NAV_ITEMS[0]
+    )
+  }, [location.pathname])
 
   const searchResults = useMemo(() => {
     const q = searchQuery.trim().toLowerCase()
@@ -148,24 +155,21 @@ export function Topbar({
 
       {/* Right: Connection Status, Notifications, User Dropdown */}
       <div className="flex items-center gap-2">
-        {/* Accurate Backend Connection Pill */}
+        {/* Minimal Status Dot Refresh Button */}
         <button
           type="button"
           onClick={onRefreshHealth}
-          title={`${health.detail} (Click to re-check)`}
-          className={`hidden sm:flex items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition-colors ${
-            health.backendConnected
-              ? 'border-emerald-500/35 bg-emerald-500/10 text-emerald-300 hover:bg-emerald-500/15'
-              : 'border-amber-500/35 bg-amber-500/10 text-amber-300 hover:bg-amber-500/15'
-          }`}
+          title={health.backendConnected ? 'Backend Online (Click to refresh)' : 'Backend Offline (Click to re-check)'}
+          className="hidden sm:flex items-center gap-2 rounded-lg border border-sail-border/70 bg-sail-panel/70 px-2.5 py-2 text-xs text-slate-300 transition-colors hover:border-slate-600 hover:text-white"
         >
-          {health.backendConnected ? (
-            <Wifi className="h-3.5 w-3.5" />
-          ) : (
-            <WifiOff className="h-3.5 w-3.5" />
-          )}
-          <span>{health.backendConnected ? 'Backend Live' : 'Backend Offline'}</span>
-          <RefreshCw className="h-3 w-3 opacity-70" />
+          <span
+            className={`h-2.5 w-2.5 rounded-full ${
+              health.backendConnected
+                ? 'bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.85)]'
+                : 'bg-red-500 shadow-[0_0_8px_rgba(239,68,68,0.85)]'
+            }`}
+          />
+          <RefreshCw className="h-3.5 w-3.5 opacity-75" />
         </button>
 
         {/* Notifications Dropdown */}
@@ -245,21 +249,31 @@ export function Topbar({
             }}
             className="flex items-center gap-2 rounded-lg border border-sail-border/70 bg-sail-panel/70 px-2 py-1.5 text-xs text-slate-200 transition-colors hover:border-slate-600"
           >
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500/40 to-violet-500/40 font-semibold text-cyan-100">
-              HS
+            {activeProfile.avatarDataUrl ? (
+              <img
+                src={activeProfile.avatarDataUrl}
+                alt={activeProfile.fullName}
+                className="h-6 w-6 rounded-full object-cover border border-cyan-500/40"
+              />
+            ) : (
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-cyan-500/40 to-violet-500/40 font-semibold text-cyan-100">
+                {initials}
+              </span>
+            )}
+            <span className="hidden sm:inline font-medium max-w-[120px] truncate">
+              {activeProfile.fullName}
             </span>
-            <span className="hidden sm:inline font-medium">Supervisor</span>
             <ChevronDown className="h-3.5 w-3.5 text-slate-400" />
           </button>
 
           {userMenuOpen && (
             <div className="absolute right-0 mt-2 w-48 rounded-xl border border-sail-border bg-sail-surface p-1.5 shadow-panel">
               <div className="border-b border-sail-border/70 px-3 py-2">
-                <p className="text-xs font-semibold text-slate-100">
-                  Human Supervisor
+                <p className="truncate text-xs font-semibold text-slate-100">
+                  {activeProfile.fullName}
                 </p>
-                <p className="text-[11px] text-slate-400">
-                  supervisor@sail.local
+                <p className="truncate text-[11px] text-slate-400">
+                  {activeProfile.email}
                 </p>
               </div>
               <button

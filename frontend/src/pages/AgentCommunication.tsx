@@ -2,23 +2,23 @@ import {
   AlertTriangle,
   CheckCircle2,
   History,
+  Lock,
   Pause,
   Play,
   RotateCcw,
   SearchCheck,
-  Send,
   ShieldAlert,
-  Trash2,
   XCircle,
 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { AgentChannelVisualizer } from '../components/communication/AgentChannelVisualizer'
-import { CommunicationInspector } from '../components/communication/CommunicationInspector'
 import { CommunicationTimeline } from '../components/communication/CommunicationTimeline'
+import { CustomTestingTabs } from '../components/communication/CustomTestingTabs'
 import {
   analyzeIncident,
   submitApprovalDecision,
   type AnalyzeResponse,
+  type CustomTelemetryInput,
 } from '../services/api'
 
 const EXAMPLE_SCENARIOS = [
@@ -115,7 +115,7 @@ export function AgentCommunication() {
   // Step-by-step progression timer (stages 1 -> 7) when a real session is active
   useEffect(() => {
     if (!session || paused || stage === 0 || stage >= 7) return
-    const delayMs = stage === 4 ? 1150 : 650
+    const delayMs = stage === 4 ? 2850 : 650
     const id = window.setTimeout(() => {
       setStage((s) => Math.min(7, s + 1))
     }, delayMs)
@@ -146,6 +146,24 @@ export function AgentCommunication() {
     }
   }
 
+  const handleAnalyzeCustomTelemetry = async (telemetry: CustomTelemetryInput) => {
+    setSubmitting(true)
+    setErrorMsg(null)
+    setDecisionFeedback(null)
+    try {
+      const res = await analyzeIncident({
+        incident_text: `Custom telemetry test on ${telemetry.device_id} (logins=${telemetry.failed_logins}, req/m=${telemetry.requests_per_minute}, data=${telemetry.data_transfer_mb}MB)`,
+        custom_event: telemetry,
+      })
+      startSessionVisualization(res)
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : 'Unable to reach SAIL backend API'
+      setErrorMsg(msg)
+    } finally {
+      setSubmitting(false)
+    }
+  }
+
   const handleReset = () => {
     setSession(null)
     setStage(0)
@@ -158,27 +176,50 @@ export function AgentCommunication() {
   const handleDecision = async (decision: 'approve' | 'reject' | 'review') => {
     if (!session) return
     if (session.input_mode === 'recorded_sample') {
+      if (decision === 'review') {
+        const nextPass = (session.review_pass ?? 0) + 1
+        startSessionVisualization({
+          ...session,
+          message_id: `${session.message_id.split('-R')[0]}-R${nextPass}`,
+          review_pass: nextPass,
+          precautions: [
+            {
+              text: `Throttle inbound/outbound traffic on ${session.decoded_prediction.predicted_device} (${session.original_event.requests_per_minute.toFixed(0)} req/min) using strict rate limits.`,
+              learned: false,
+              times_confirmed: 0,
+            },
+            {
+              text: `Capture packet headers on ${session.decoded_prediction.predicted_device} to isolate flood sources.`,
+              learned: false,
+              times_confirmed: 0,
+            },
+            {
+              text: `Keep ${session.decoded_prediction.predicted_device} isolated in simulation until request rate normalizes.`,
+              learned: false,
+              times_confirmed: 0,
+            },
+          ],
+          recommendation: {
+            ...session.recommendation,
+            approval_status: 'pending',
+            execution_status: 'not_executed',
+          },
+        })
+        setDecisionFeedback(`Re-review pass #${nextPass} completed with refined precautions.`)
+        return
+      }
       setSession({
         ...session,
         recommendation: {
           ...session.recommendation,
-          approval_status:
-            decision === 'approve'
-              ? 'approved'
-              : decision === 'reject'
-                ? 'rejected'
-                : 'review_requested',
+          approval_status: decision === 'approve' ? 'approved' : 'rejected',
           execution_status:
-            decision === 'approve'
-              ? 'executed_simulated'
-              : decision === 'reject'
-                ? 'blocked_rejected'
-                : 'not_executed',
+            decision === 'approve' ? 'executed_simulated' : 'blocked_rejected',
         },
       })
       setConfirmApproveOpen(false)
       setDecisionFeedback(
-        `[Offline Recorded Sample] Marked as ${decision.toUpperCase()}. Start python -m api.server to persist decisions to logs/audit_log.jsonl.`,
+        decision === 'approve' ? 'Approved (offline sample).' : 'Rejected (offline sample).',
       )
       return
     }
@@ -191,6 +232,34 @@ export function AgentCommunication() {
         decision,
         `Supervisor ${decision} via SAIL Web SOC Lab`,
       )
+      if (decision === 'review') {
+        const nextPass = (session.review_pass ?? 0) + 1
+        const refined = await analyzeIncident({
+          incident_text: session.incident_text || incidentText,
+          device_id: session.original_event.device_id,
+          review_pass: nextPass,
+          ...(session.input_mode === 'custom_telemetry'
+            ? {
+                custom_event: {
+                  device_id: session.original_event.device_id,
+                  failed_logins: session.original_event.failed_logins,
+                  requests_per_minute: session.original_event.requests_per_minute,
+                  data_transfer_mb: session.original_event.data_transfer_mb,
+                  unusual_access: session.original_event.unusual_access,
+                  connection_frequency: session.original_event.connection_frequency,
+                  hour_of_day: session.original_event.hour_of_day,
+                  event_duration: session.original_event.event_duration,
+                },
+              }
+            : {}),
+        })
+        startSessionVisualization(refined)
+        setDecisionFeedback(
+          `Re-review pass #${nextPass} complete — refined analysis & host-specific precautions ready.`,
+        )
+        return
+      }
+
       setSession({
         ...session,
         recommendation: {
@@ -202,16 +271,10 @@ export function AgentCommunication() {
       setConfirmApproveOpen(false)
       if (res.simulation_outcome) {
         setDecisionFeedback(
-          `APPROVED & EXECUTED (SIMULATED): ${res.simulation_outcome.device_id} transitioned ${res.simulation_outcome.previous_status} → ${res.simulation_outcome.new_status}. Logged to audit_log.jsonl.`,
-        )
-      } else if (decision === 'reject') {
-        setDecisionFeedback(
-          `REJECTED: Action ${session.recommendation.action_id} permanently blocked and logged.`,
+          `Approved — ${res.simulation_outcome.device_id} updated (${res.simulation_outcome.new_status}).`,
         )
       } else {
-        setDecisionFeedback(
-          `FURTHER REVIEW REQUESTED: Action ${session.recommendation.action_id} remains unexecuted.`,
-        )
+        setDecisionFeedback('Rejected — action blocked.')
       }
     } catch (err) {
       setErrorMsg(err instanceof Error ? err.message : 'Decision submission failed')
@@ -229,30 +292,21 @@ export function AgentCommunication() {
 
   return (
     <div className="space-y-6">
-      {/* A. Page Header & Session Controls */}
-      <section className="sail-panel flex flex-wrap items-center justify-between gap-4 p-5">
-        <div>
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="rounded-full border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-300">
-              {stage === 0
-                ? 'IDLE'
-                : paused
-                  ? 'PAUSED'
-                  : stage < 7
-                    ? `STAGE ${stage}/7 ACTIVE`
-                    : 'COMPLETED'}
-            </span>
-            <span className="font-mono text-xs text-slate-400">
-              Session: {session ? session.message_id : 'No active session'}
-            </span>
-          </div>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-100">
-            Agent Communication Lab
-          </h2>
-          <p className="text-xs text-slate-400">
-            Observe how autonomous agents exchange learned symbolic signals and
-            coordinate threat analysis.
-          </p>
+      {/* Compact Session Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-300">
+            {stage === 0
+              ? 'IDLE'
+              : paused
+                ? 'PAUSED'
+                : stage < 7
+                  ? `STAGE ${stage}/7 ACTIVE`
+                  : 'COMPLETED'}
+          </span>
+          <span className="font-mono text-xs text-slate-400">
+            {session ? session.message_id : 'No active session'}
+          </span>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -283,7 +337,7 @@ export function AgentCommunication() {
             Previous Sessions ({history.length})
           </button>
         </div>
-      </section>
+      </div>
 
       {/* Previous Sessions Drawer (when toggled) */}
       {showHistory && (
@@ -324,122 +378,69 @@ export function AgentCommunication() {
         </section>
       )}
 
-      {/* B. User Input Panel */}
-      <section className="sail-panel p-5">
-        <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* TOP: Communication Pipeline (turns green step-by-step + hover to inspect) */}
+      <CommunicationTimeline
+        currentStage={stage}
+        paused={paused}
+        session={session}
+      />
+
+      {/* User Input Panel (Free-Text / Custom Telemetry / Manual Symbol Decoder) */}
+      <CustomTestingTabs
+        incidentText={incidentText}
+        onIncidentTextChange={setIncidentText}
+        exampleScenarios={EXAMPLE_SCENARIOS}
+        submitting={submitting}
+        onAnalyzeText={() => void handleAnalyze()}
+        onAnalyzeCustomTelemetry={(tel) => void handleAnalyzeCustomTelemetry(tel)}
+        onReplaySample={() => startSessionVisualization(RECORDED_TEST_SAMPLE)}
+      />
+
+      {errorMsg && (
+        <div className="flex items-start gap-2 rounded-xl border border-red-500/40 bg-red-500/10 p-3.5 text-xs text-red-200">
+          <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
           <div>
-            <h3 className="text-sm font-semibold text-slate-100">
-              Describe a Security Incident
-            </h3>
-            <p className="text-[11px] text-slate-400">
-              Transparently mapped to simulated numerical telemetry, then processed by
-              Isolation Forest, Random Forest, and trained PyTorch Agents A &amp; B.
+            <p className="font-semibold">Backend Analysis Error</p>
+            <p className="mt-0.5 text-red-300/90">{errorMsg}</p>
+            <p className="mt-1 text-[11px] text-slate-300">
+              Make sure <code className="font-mono">python -m api.server</code> is
+              running, or click <strong>Replay Recorded Test Sample</strong> to
+              preview our recorded held-out test exchange (`EVT-004165`).
             </p>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {EXAMPLE_SCENARIOS.map((ex) => (
-              <button
-                key={ex.label}
-                type="button"
-                onClick={() => setIncidentText(ex.text)}
-                className="rounded-md border border-sail-border bg-sail-bg/80 px-2.5 py-1 text-[11px] text-slate-300 transition-colors hover:border-cyan-500/50 hover:text-cyan-200"
-              >
-                {ex.label}
-              </button>
-            ))}
-          </div>
         </div>
+      )}
 
-        <textarea
-          rows={3}
-          value={incidentText}
-          onChange={(e) => setIncidentText(e.target.value)}
-          placeholder="Describe the suspicious activity you want SAIL to investigate..."
-          className="mt-3 w-full rounded-xl border border-sail-border bg-sail-bg/90 p-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-cyan-500/60 focus:outline-none focus:ring-1 focus:ring-cyan-500/40"
-        />
-
-        <div className="mt-3 flex flex-wrap items-center justify-between gap-3">
-          <button
-            type="button"
-            onClick={() => setIncidentText('')}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sail-border px-3 py-1.5 text-xs text-slate-400 hover:border-slate-600 hover:text-slate-200"
-          >
-            <Trash2 className="h-3.5 w-3.5" />
-            Clear
-          </button>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <button
-              type="button"
-              onClick={() => startSessionVisualization(RECORDED_TEST_SAMPLE)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-violet-500/35 bg-violet-500/10 px-3 py-2 text-xs font-medium text-violet-300 hover:bg-violet-500/20"
-            >
-              Replay Recorded Test Sample
-            </button>
-            <button
-              type="button"
-              disabled={submitting || !incidentText.trim()}
-              onClick={() => void handleAnalyze()}
-              className="inline-flex items-center gap-2 rounded-lg bg-cyan-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-glow-cyan transition-colors hover:bg-cyan-400 disabled:opacity-50"
-            >
-              <Send className="h-3.5 w-3.5" />
-              {submitting ? 'Running Neural Agents...' : 'Analyze Incident'}
-            </button>
-          </div>
-        </div>
-
-        {errorMsg && (
-          <div className="mt-3 flex items-start gap-2 rounded-lg border border-red-500/40 bg-red-500/10 p-3 text-xs text-red-200">
-            <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-red-400" />
-            <div>
-              <p className="font-semibold">Backend Analysis Error</p>
-              <p className="mt-0.5 text-red-300/90">{errorMsg}</p>
-              <p className="mt-1 text-[11px] text-slate-300">
-                Make sure <code className="font-mono">python -m api.server</code> is
-                running, or click <strong>Replay Recorded Test Sample</strong> to
-                preview our recorded held-out test exchange (`EVT-004165`).
-              </p>
-            </div>
-          </div>
-        )}
-      </section>
-
-      {/* C & D. Central Animated Two-Agent Communication Visualizer */}
+      {/* Central Animated Two-Agent Visualizer + Separate Incoming/Received Event Tables */}
       <AgentChannelVisualizer session={session} stage={stage} paused={paused} />
-
-      {/* E. 7-Step Communication Timeline */}
-      <CommunicationTimeline currentStage={stage} paused={paused} />
-
-      {/* F. 4-Tab Agent Communication Inspector */}
-      <CommunicationInspector session={session} />
 
       {/* G. Final Result & Independent Human Approval Panel */}
       {session && stage >= 7 && (
         <section className="sail-panel border-cyan-500/30 p-5">
-          <div className="flex flex-wrap items-start justify-between gap-4">
-            <div className="space-y-1">
-              <div className="flex items-center gap-2">
-                <ShieldAlert className="h-5 w-5 text-cyan-400" />
-                <h3 className="text-base font-bold text-slate-100">
-                  Final Assessment &amp; Human Approval Gateway
-                </h3>
-              </div>
-              <p className="text-xs text-slate-400">
-                Agent B recommends actions only. Consequential simulated actions
-                require explicit human supervisor approval.
-              </p>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <ShieldAlert className="h-5 w-5 text-cyan-400" />
+              <h3 className="text-base font-bold text-slate-100">
+                Human Approval
+              </h3>
             </div>
 
-            <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 font-mono text-xs font-semibold uppercase text-amber-300">
-              {session.recommendation.approval_status} ·{' '}
-              {session.recommendation.execution_status}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-sail-border bg-sail-bg/90 px-3 py-1 font-mono text-[10px] text-slate-300">
+                <Lock className="h-3 w-3 text-amber-400" />
+                ISOLATED SYMBOLIC CHANNEL · 16 BITS (2.0 B)
+              </span>
+              <span className="rounded-full border border-amber-500/40 bg-amber-500/10 px-3 py-1 font-mono text-[11px] font-semibold uppercase text-amber-300">
+                {session.recommendation.approval_status} ·{' '}
+                {session.recommendation.execution_status}
+              </span>
+            </div>
           </div>
 
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4 text-xs">
             <div className="rounded-lg border border-sail-border/70 bg-sail-bg/70 p-3">
-              <p className="text-[10px] text-slate-400">Predicted Threat &amp; Risk</p>
-              <p className="mt-1 font-semibold text-slate-100">
+              <p className="text-[10px] text-slate-400">Threat &amp; Risk</p>
+              <p className="mt-1 font-semibold capitalize text-slate-100">
                 {session.decoded_prediction.predicted_threat.replace(/_/g, ' ')} ·{' '}
                 <span className="uppercase text-amber-300">
                   {session.decoded_prediction.predicted_risk}
@@ -447,32 +448,28 @@ export function AgentCommunication() {
               </p>
             </div>
             <div className="rounded-lg border border-sail-border/70 bg-sail-bg/70 p-3">
-              <p className="text-[10px] text-slate-400">Affected Simulated Device</p>
+              <p className="text-[10px] text-slate-400">Device</p>
               <p className="mt-1 font-mono font-bold text-cyan-300">
                 {session.recommendation.target_device}
               </p>
             </div>
             <div className="rounded-lg border border-sail-border/70 bg-sail-bg/70 p-3">
-              <p className="text-[10px] text-slate-400">Agent A Signal / Confidence</p>
+              <p className="text-[10px] text-slate-400">Signal</p>
               <p className="mt-1 font-mono font-semibold text-violet-300">
                 {session.formatted_message} ·{' '}
                 {(session.decoded_prediction.overall_confidence * 100).toFixed(1)}%
               </p>
             </div>
             <div className="rounded-lg border border-sail-border/70 bg-sail-bg/70 p-3">
-              <p className="text-[10px] text-slate-400">Recommended Solution</p>
+              <p className="text-[10px] text-slate-400">Action</p>
               <p className="mt-1 font-semibold text-emerald-300">
                 {session.recommendation.action_display}
               </p>
             </div>
           </div>
 
-          <p className="mt-3 text-xs text-slate-300">
-            <strong>Rationale:</strong> {session.recommendation.rationale}
-          </p>
-
           {decisionFeedback && (
-            <div className="mt-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 p-3 text-xs text-emerald-200">
+            <div className="mt-3 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-200">
               {decisionFeedback}
             </div>
           )}
@@ -486,7 +483,7 @@ export function AgentCommunication() {
                 className="inline-flex items-center gap-1.5 rounded-lg bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
               >
                 <CheckCircle2 className="h-4 w-4" />
-                Approve Simulated Action
+                Approve
               </button>
               <button
                 type="button"
@@ -495,7 +492,7 @@ export function AgentCommunication() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-red-500/40 bg-red-500/15 px-4 py-2 text-xs font-semibold text-red-300 hover:bg-red-500/25 disabled:opacity-50"
               >
                 <XCircle className="h-4 w-4" />
-                Reject Action
+                Reject
               </button>
               <button
                 type="button"
@@ -504,7 +501,7 @@ export function AgentCommunication() {
                 className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-4 py-2 text-xs font-semibold text-amber-300 hover:bg-amber-500/20 disabled:opacity-50"
               >
                 <SearchCheck className="h-4 w-4" />
-                Request Further Analysis
+                Request Review
               </button>
             </div>
           )}
@@ -514,27 +511,26 @@ export function AgentCommunication() {
       {/* Confirmation Dialog for Consequential Simulated Actions */}
       {confirmApproveOpen && session && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-4 backdrop-blur-sm">
-          <div className="sail-panel max-w-md w-full p-6 border-emerald-500/40">
-            <h3 className="text-base font-bold text-slate-100">
-              Confirm Simulated Defensive Action
+          <div className="sail-panel max-w-sm w-full p-5 border-emerald-500/40">
+            <h3 className="text-sm font-bold text-slate-100">
+              Confirm Action
             </h3>
             <p className="mt-2 text-xs text-slate-300">
-              You are about to approve{' '}
+              Approve{' '}
               <strong className="text-cyan-300">
                 {session.recommendation.action_display}
               </strong>{' '}
-              on simulated host{' '}
+              on{' '}
               <strong className="font-mono text-amber-300">
                 {session.recommendation.target_device}
               </strong>
-              . This updates only the local virtual simulator and writes an
-              immutable record to <code className="font-mono">audit_log.jsonl</code>.
+              ? (Simulated only)
             </p>
-            <div className="mt-5 flex justify-end gap-2">
+            <div className="mt-4 flex justify-end gap-2">
               <button
                 type="button"
                 onClick={() => setConfirmApproveOpen(false)}
-                className="rounded-lg border border-sail-border px-3.5 py-1.5 text-xs text-slate-300 hover:bg-sail-panel"
+                className="rounded-lg border border-sail-border px-3 py-1.5 text-xs text-slate-300 hover:bg-sail-panel"
               >
                 Cancel
               </button>
@@ -544,7 +540,7 @@ export function AgentCommunication() {
                 onClick={() => void handleDecision('approve')}
                 className="rounded-lg bg-emerald-500 px-4 py-1.5 text-xs font-semibold text-slate-950 hover:bg-emerald-400"
               >
-                {decisionBusy ? 'Executing...' : 'Confirm & Execute (Simulated)'}
+                {decisionBusy ? 'Running...' : 'Confirm'}
               </button>
             </div>
           </div>

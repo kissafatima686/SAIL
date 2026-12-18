@@ -1,4 +1,4 @@
-import { CheckCircle2, Radio, SearchCheck, ShieldAlert, X, XCircle } from 'lucide-react'
+import { CheckCircle2, MessageSquare, Radio, SearchCheck, ShieldAlert, X, XCircle } from 'lucide-react'
 import { useState } from 'react'
 import {
   submitApprovalDecision,
@@ -79,36 +79,55 @@ export function ThreatDetailsDrawer({
           </button>
         </div>
 
-        <div className="flex-1 space-y-5 overflow-y-auto p-5 text-xs">
-          {/* Agent A Symbolic Signal */}
-          <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4">
+        <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
+          {/* 1. User Input Message */}
+          <div className="rounded-xl border border-sail-border/80 bg-sail-bg/70 p-4">
+            <span className="flex items-center gap-1.5 font-semibold text-slate-200">
+              <MessageSquare className="h-4 w-4 text-cyan-400" />
+              Reported Incident Message
+            </span>
+            <p className="mt-2 text-xs leading-relaxed text-slate-100">
+              {String(orig.incident_text ?? '').trim() ||
+                `${item.decoded_prediction.predicted_threat.replace(/_/g, ' ')} detected on ${item.affected_device}`}
+            </p>
+          </div>
+
+          {/* 2. Agent A Encoded Signal + Actual Decoded Meaning */}
+          <div className="rounded-xl border border-cyan-500/30 bg-cyan-500/5 p-4 space-y-3">
             <div className="flex items-center justify-between">
               <span className="flex items-center gap-1.5 font-semibold text-cyan-300">
                 <Radio className="h-4 w-4" />
-                Agent A Encoded Symbolic Signal
+                Agent Encoded Signal &amp; Decoded Meaning
               </span>
               <span className="font-mono text-[10px] text-slate-400">
                 {item.message_id}
               </span>
             </div>
-            <p className="mt-2 font-mono text-lg font-bold text-cyan-200">
+
+            <p className="font-mono text-lg font-bold text-amber-300">
               [{item.encoded_message.join(' | ')}]
             </p>
-            <p className="mt-1 text-[11px] text-slate-400">
-              Discrete learned sequence (V=16, L=4 · 2.0 bytes) transmitted over
-              isolated channel.
-            </p>
-          </div>
 
-          {/* Agent B Decoded Prediction */}
-          <div className="rounded-xl border border-violet-500/30 bg-violet-500/5 p-4 space-y-2">
-            <p className="font-semibold text-violet-300">
-              Agent B Learned Interpretation (Prediction — Not Ground Truth)
+            <p className="rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-[11px] leading-relaxed text-violet-100">
+              <strong>Meaning (Agent B):</strong>{' '}
+              <span className="uppercase font-semibold text-amber-300">
+                {item.decoded_prediction.predicted_risk}
+              </span>{' '}
+              risk{' '}
+              <strong className="capitalize">
+                {item.decoded_prediction.predicted_threat.replace(/_/g, ' ')}
+              </strong>{' '}
+              on{' '}
+              <strong className="font-mono text-cyan-300">
+                {item.decoded_prediction.predicted_device}
+              </strong>{' '}
+              ({(item.confidence * 100).toFixed(1)}% confidence).
             </p>
+
             <div className="grid grid-cols-2 gap-2">
               <div className="rounded bg-sail-bg/70 p-2.5">
-                <p className="text-[10px] text-slate-400">Predicted Threat</p>
-                <p className="mt-0.5 font-semibold text-slate-100">
+                <p className="text-[10px] text-slate-400">Decoded Threat</p>
+                <p className="mt-0.5 font-semibold capitalize text-slate-100">
                   {item.decoded_prediction.predicted_threat.replace(/_/g, ' ')}
                 </p>
               </div>
@@ -119,13 +138,13 @@ export function ThreatDetailsDrawer({
                 </p>
               </div>
               <div className="rounded bg-sail-bg/70 p-2.5">
-                <p className="text-[10px] text-slate-400">Predicted Device</p>
+                <p className="text-[10px] text-slate-400">Affected Device</p>
                 <p className="mt-0.5 font-mono font-semibold text-slate-100">
                   {item.decoded_prediction.predicted_device}
                 </p>
               </div>
               <div className="rounded bg-sail-bg/70 p-2.5">
-                <p className="text-[10px] text-slate-400">Overall Confidence</p>
+                <p className="text-[10px] text-slate-400">Confidence</p>
                 <p className="mt-0.5 font-mono font-semibold text-violet-300">
                   {(item.confidence * 100).toFixed(1)}%
                 </p>

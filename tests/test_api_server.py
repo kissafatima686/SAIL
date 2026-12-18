@@ -50,6 +50,31 @@ def test_api_health_overview_reports_and_network_endpoints() -> None:
 
         net = _post_json(f"{base}/api/network/start", {})
         assert net["is_running"] is True
+
+        # Live zero-torch inference test: Custom Telemetry -> Trained Sender (.pt) -> Trained Receiver (.pt)
+        analyzed = _post_json(
+            f"{base}/api/analyze",
+            {
+                "custom_event": {
+                    "device_id": "PC-04",
+                    "failed_logins": 29,
+                    "requests_per_minute": 920,
+                    "data_transfer_mb": 140,
+                    "unusual_access": 0,
+                    "connection_frequency": 95,
+                    "hour_of_day": 2,
+                    "event_duration": 240,
+                }
+            },
+        )
+        assert len(analyzed["transmitted_symbols"]) == 4
+        assert analyzed["decoded_prediction"]["predicted_device"] == "PC-04"
+        assert analyzed["recommendation"]["action_id"].startswith("ACT-")
+
+        # Live zero-torch symbol decoding test: [9, 6, 7, 5] -> unusual_traffic / critical / SRV-01
+        decoded = _post_json(f"{base}/api/decode", {"symbols": [9, 6, 7, 5]})
+        assert decoded["decoded"]["predicted_threat"] == "unusual_traffic"
+        assert decoded["decoded"]["predicted_device"] == "SRV-01"
     finally:
         server.shutdown()
         server.server_close()

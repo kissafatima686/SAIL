@@ -12,12 +12,84 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import {
+  InfoDetailModal,
+  type SectionDetailInfo,
+} from '../components/common/InfoDetailModal'
 import { fetchReports, type ReportsResponse } from '../services/api'
+
+const EXPERIMENT_DETAILS: Record<string, SectionDetailInfo> = {
+  corruption: {
+    title: 'Symbol Corruption Robustness (0% – 50%)',
+    category: 'Experiment',
+    purpose: [
+      'Tests if Doss can still understand Oona when digits get changed by noise.',
+      'Checks real-world reliability over a noisy channel.',
+    ],
+    outcome: [
+      'At 25% corruption: SAIL gets 60.94% vs Manual Codebook 37.94%.',
+      'SAIL beats Manual Codebook by +23.0% because it spreads info across all 4 slots.',
+    ],
+    algorithm: [
+      'Random Symbol Corruption (communication/noise.py) from 0% to 50%.',
+      'Evaluated on trained PyTorch Receiver vs fixed Manual Codebook.',
+    ],
+  },
+  dropout: {
+    title: 'Symbol Dropout Robustness (0% – 50%)',
+    category: 'Experiment',
+    purpose: [
+      'Tests what happens when some digits are missing/dropped (-1) in transit.',
+      'Checks if Agent B can still predict the right threat from partial codes.',
+    ],
+    outcome: [
+      'At 25% dropout: SAIL retains 72.11% vs Manual Codebook 53.61%.',
+      '+18.5% stronger than a rigid manual protocol.',
+    ],
+    algorithm: [
+      'Random Symbol Dropout masking (communication/channel.py).',
+      'Zero-vector masking passed directly into the PyTorch Receiver MLP.',
+    ],
+  },
+  generalization: {
+    title: 'Unseen-Combination Zero-Shot Generalization',
+    category: 'Experiment',
+    purpose: [
+      'Checks if agents truly learned rules or just memorized training examples.',
+      'Hides 6 (Threat, Risk, Device) combos during training and tests them later.',
+    ],
+    outcome: [
+      'Unseen Threat (97.65%) and Device (89.41%) generalize very well.',
+      'Unseen Risk combinations drop to 0.00% (honestly reported limitation).',
+    ],
+    algorithm: [
+      'Holdout Retraining (evaluation/generalization.py) with 6 excluded tuples.',
+      'Fresh PyTorch Sender + Receiver trained from scratch.',
+    ],
+  },
+  ablation: {
+    title: 'Message-Length Ablation (L = 2, 3, 4)',
+    category: 'Experiment',
+    purpose: [
+      'Finds the best number of digits (2, 3, or 4) for agent messages.',
+      'Balances small message size with high decoding accuracy.',
+    ],
+    outcome: [
+      'L = 2 (1.0 B) is too short to carry Threat + Risk + Device cleanly.',
+      'L = 4 (2.0 B) gives the best accuracy and strong Topographic Similarity.',
+    ],
+    algorithm: [
+      'Architecture Sweep (evaluation/experiments.py) across L = 2, 3, 4.',
+      'PyTorch Straight-Through Gumbel-Softmax with fixed vocab V = 16.',
+    ],
+  },
+}
 
 export function Experiments() {
   const [reports, setReports] = useState<ReportsResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [activeDetail, setActiveDetail] = useState<SectionDetailInfo | null>(null)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -115,22 +187,12 @@ export function Experiments() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <section className="sail-panel flex flex-wrap items-center justify-between gap-4 p-5">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/35 bg-violet-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">
-            <FlaskConical className="h-3 w-3" />
-            REPRODUCIBLE RESEARCH SUITE · SEED = 42
-          </div>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-100">
-            Emergent Communication Experiments
-          </h2>
-          <p className="text-xs text-slate-400">
-            Measured robustness, zero-shot generalization, and message-length
-            ablation results from{' '}
-            <code className="font-mono text-cyan-300">results/experiments_report.json</code>.
-          </p>
-        </div>
+      {/* Compact Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-violet-500/35 bg-violet-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-violet-300">
+          <FlaskConical className="h-3 w-3" />
+          SEED = 42 · MEASURED RESULTS
+        </span>
 
         <button
           type="button"
@@ -140,7 +202,7 @@ export function Experiments() {
           <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
           Reload Results
         </button>
-      </section>
+      </div>
 
       {errorMsg && (
         <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs text-amber-200">
@@ -152,9 +214,19 @@ export function Experiments() {
       {noise && (
         <section className="grid gap-4 lg:grid-cols-2">
           <div className="sail-panel p-5">
-            <h3 className="text-sm font-semibold text-slate-100">
-              Symbol Corruption Robustness (0% – 50%)
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-100">
+                Symbol Corruption Robustness (0% – 50%)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveDetail(EXPERIMENT_DETAILS.corruption)}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-300 hover:bg-violet-500/20"
+              >
+                <Info className="h-3 w-3" />
+                Details
+              </button>
+            </div>
             <p className="mb-3 text-xs text-slate-400">
               SAIL beats rigid Manual Codebook by <strong className="text-emerald-300">+23.0%</strong> at 25% corruption via learned redundancy.
             </p>
@@ -183,9 +255,19 @@ export function Experiments() {
           </div>
 
           <div className="sail-panel p-5">
-            <h3 className="text-sm font-semibold text-slate-100">
-              Symbol Dropout Robustness (0% – 50%)
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-100">
+                Symbol Dropout Robustness (0% – 50%)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveDetail(EXPERIMENT_DETAILS.dropout)}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-300 hover:bg-violet-500/20"
+              >
+                <Info className="h-3 w-3" />
+                Details
+              </button>
+            </div>
             <p className="mb-3 text-xs text-slate-400">
               SAIL retains <strong className="text-emerald-300">72.11%</strong> joint match at 25% symbol loss vs. 53.61% for Manual Codebook.
             </p>
@@ -228,9 +310,19 @@ export function Experiments() {
                 <code className="font-mono">(threat, risk, device)</code> combinations (n={gen.test_unseen_count}).
               </p>
             </div>
-            <span className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 font-mono text-[11px] text-cyan-300">
-              Unseen Threat: {(gen.unseen_test_metrics.threat_accuracy * 100).toFixed(1)}% · Device: {(gen.unseen_test_metrics.device_accuracy * 100).toFixed(1)}%
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-md border border-cyan-500/30 bg-cyan-500/10 px-2.5 py-1 font-mono text-[11px] text-cyan-300">
+                Unseen Threat: {(gen.unseen_test_metrics.threat_accuracy * 100).toFixed(1)}% · Device: {(gen.unseen_test_metrics.device_accuracy * 100).toFixed(1)}%
+              </span>
+              <button
+                type="button"
+                onClick={() => setActiveDetail(EXPERIMENT_DETAILS.generalization)}
+                className="inline-flex items-center gap-1 rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-300 hover:bg-violet-500/20"
+              >
+                <Info className="h-3 w-3" />
+                Details
+              </button>
+            </div>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-3">
@@ -279,13 +371,23 @@ export function Experiments() {
       {/* A. Message-Length Ablation (L = 2, 3, 4) */}
       {ablation.length > 0 && (
         <section className="sail-panel p-5 space-y-4">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-100">
-              Message-Length Ablation (Vocab Size = 16, 25 Epochs)
-            </h3>
-            <p className="text-xs text-slate-400">
-              Shows channel capacity threshold: L=2 (1.0 B) is too narrow for all 3 attributes, while L=3 and L=4 unlock near-100% device &amp; threat reconstruction.
-            </p>
+          <div className="flex flex-wrap items-start justify-between gap-2">
+            <div>
+              <h3 className="text-sm font-semibold text-slate-100">
+                Message-Length Ablation (Vocab Size = 16, 25 Epochs)
+              </h3>
+              <p className="text-xs text-slate-400">
+                Shows channel capacity threshold: L=2 (1.0 B) is too narrow for all 3 attributes, while L=3 and L=4 unlock near-100% device &amp; threat reconstruction.
+              </p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setActiveDetail(EXPERIMENT_DETAILS.ablation)}
+              className="inline-flex items-center gap-1 rounded-md border border-violet-500/35 bg-violet-500/10 px-2 py-1 text-[10px] font-semibold text-violet-300 hover:bg-violet-500/20"
+            >
+              <Info className="h-3 w-3" />
+              Details
+            </button>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2 items-center">
@@ -348,6 +450,10 @@ export function Experiments() {
           </div>
         </section>
       )}
+      <InfoDetailModal
+        detail={activeDetail}
+        onClose={() => setActiveDetail(null)}
+      />
     </div>
   )
 }

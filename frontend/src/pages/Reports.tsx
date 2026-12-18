@@ -1,6 +1,7 @@
 import {
   BarChart3,
   FileSpreadsheet,
+  Info,
   Printer,
   RefreshCw,
 } from 'lucide-react'
@@ -17,7 +18,126 @@ import {
   XAxis,
   YAxis,
 } from 'recharts'
+import {
+  InfoDetailModal,
+  type SectionDetailInfo,
+} from '../components/common/InfoDetailModal'
 import { fetchReports, type ReportsResponse } from '../services/api'
+
+const REPORT_DETAILS: Record<string, SectionDetailInfo> = {
+  detection: {
+    title: 'Detection Performance (Test Set)',
+    category: 'Report',
+    purpose: [
+      'Checks how accurately SAIL spots unusual network activity.',
+      'Tests threat classification before Agent A sends any code.',
+    ],
+    outcome: [
+      'Tested on 1,800 unseen events from test.csv.',
+      'Isolation Forest F1: 98.37% · Random Forest Macro-F1: 99.77%.',
+      'Gives Agent A clean, reliable inputs to encode.',
+    ],
+    algorithm: [
+      'Isolation Forest — finds abnormal events (trained on normal data).',
+      'Random Forest — classifies events into 6 threat types.',
+    ],
+  },
+  confusion: {
+    title: 'Threat Classifier Confusion Matrix (6 Classes)',
+    category: 'Report',
+    purpose: [
+      'Compares the real threat type vs what the model predicted.',
+      'Checks if any specific threat class is being confused with another.',
+    ],
+    outcome: [
+      'Bright diagonal boxes = correct predictions.',
+      'Almost all 1,800 test events sit on the diagonal (very few mistakes).',
+    ],
+    algorithm: [
+      'Scikit-learn Random Forest Classifier (200 decision trees).',
+      'Evaluated on isolated test data with no training overlap.',
+    ],
+  },
+  loss: {
+    title: 'Emergent Communication Loss Curve',
+    category: 'Report',
+    purpose: [
+      'Tracks how much error Oona and Doss make during training.',
+      'Checks whether both agents actually learn over 60 epochs.',
+    ],
+    outcome: [
+      'Train Loss and Validation Loss both drop smoothly.',
+      'Proves the two agents learned a shared code without overfitting.',
+    ],
+    algorithm: [
+      'Two small PyTorch neural networks (Sender + Receiver) trained from scratch.',
+      'Straight-Through Gumbel-Softmax + Cross-Entropy Loss.',
+    ],
+  },
+  receiverAcc: {
+    title: 'Agent B Receiver Reconstruction Accuracy',
+    category: 'Report',
+    purpose: [
+      'Measures how well Doss (Agent B) understands Oona’s 4-digit code.',
+      'Doss only sees the 4 digits — never the raw network data.',
+    ],
+    outcome: [
+      'Before training: only 1.00% joint accuracy (random guessing).',
+      'After 60 epochs: jumps to 87.56% joint accuracy (best epoch 58).',
+    ],
+    algorithm: [
+      'Joint Sender–Receiver Communication Game in PyTorch.',
+      'Adam optimizer with 3 output heads (Threat, Risk, Device).',
+    ],
+  },
+  protocolAcc: {
+    title: '3-Way Protocol Accuracy Comparison',
+    category: 'Report',
+    purpose: [
+      'Compares our learned secret language with English and a manual codebook.',
+      'Checks if compact 4-digit codes lose accuracy.',
+    ],
+    outcome: [
+      'SAIL reaches 99.67% Threat, 100% Device, and 92.94% correct actions.',
+      'Almost matches full English while using a learned secret code.',
+    ],
+    algorithm: [
+      'Method A: Natural Language (English messages).',
+      'Method B: Fixed Manual Codebook.',
+      'Method C: SAIL Trained Neural Agents (4 symbols, V=16).',
+    ],
+  },
+  messageSize: {
+    title: 'Message Size Efficiency (Bytes)',
+    category: 'Report',
+    purpose: [
+      'Compares how much data each method sends per alert.',
+      'Lower bytes = faster, lighter communication.',
+    ],
+    outcome: [
+      'Natural Language: 42.6 Bytes · Manual Code: 8.0 Bytes.',
+      'SAIL Emergent: only 2.0 Bytes (16 bits) — 21.3× smaller than English.',
+    ],
+    algorithm: [
+      '4 discrete symbols × 4 bits each (vocab size 16) = 16 bits (2 Bytes).',
+    ],
+  },
+  benchmarkTable: {
+    title: 'Measured 3-Way Protocol Benchmark Table',
+    category: 'Report',
+    purpose: [
+      'Shows all final test numbers in one clear side-by-side table.',
+      'Makes it easy to compare accuracy, size, and sample messages.',
+    ],
+    outcome: [
+      'Honest comparison of all 3 methods on the exact same 1,800 test events.',
+      'Highlights both strengths (compact, fast) and small trade-offs.',
+    ],
+    algorithm: [
+      'Automated evaluation pipeline (evaluation/experiments.py) on test.csv.',
+    ],
+  },
+}
 
 const THREAT_LABELS = [
   'Normal',
@@ -32,6 +152,7 @@ export function Reports() {
   const [reports, setReports] = useState<ReportsResponse | null>(null)
   const [loading, setLoading] = useState(true)
   const [errorMsg, setErrorMsg] = useState<string | null>(null)
+  const [activeDetail, setActiveDetail] = useState<SectionDetailInfo | null>(null)
 
   const loadData = useCallback(async () => {
     setLoading(true)
@@ -119,20 +240,11 @@ export function Reports() {
 
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <section className="sail-panel flex flex-wrap items-center justify-between gap-4 p-5">
-        <div>
-          <div className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-            MEASURED RESULTS · HELD-OUT TEST SET (n = 1,800)
-          </div>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-100">
-            Reports &amp; Research Analytics
-          </h2>
-          <p className="text-xs text-slate-400">
-            Directly loaded from SAIL&apos;s measured evaluation artifacts (zero
-            fabricated metrics).
-          </p>
-        </div>
+      {/* Compact Export Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+          MEASURED · TEST SET (n = 1,800)
+        </span>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
@@ -161,7 +273,7 @@ export function Reports() {
             Refresh
           </button>
         </div>
-      </section>
+      </div>
 
       {errorMsg && (
         <div className="rounded-xl border border-amber-500/35 bg-amber-500/10 p-4 text-xs text-amber-200">
@@ -173,10 +285,20 @@ export function Reports() {
       {detAnom && detClf && (
         <section className="grid gap-4 lg:grid-cols-2">
           <div className="sail-panel p-5 space-y-4">
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
-              <BarChart3 className="h-4 w-4 text-cyan-400" />
-              Detection Performance (Test Set)
-            </h3>
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="flex items-center gap-2 text-sm font-semibold text-slate-100">
+                <BarChart3 className="h-4 w-4 text-cyan-400" />
+                Detection Performance (Test Set)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveDetail(REPORT_DETAILS.detection)}
+                className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+              >
+                <Info className="h-3 w-3" />
+                Details
+              </button>
+            </div>
 
             <div className="grid grid-cols-2 gap-3 text-xs">
               <div className="rounded-lg border border-sail-border/70 bg-sail-bg/70 p-3">
@@ -221,9 +343,19 @@ export function Reports() {
 
           {/* 6x6 Random Forest Confusion Matrix */}
           <div className="sail-panel p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-100">
-              Threat Classifier Confusion Matrix (Test Set, 6 Classes)
-            </h3>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-100">
+                Threat Classifier Confusion Matrix (Test Set, 6 Classes)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveDetail(REPORT_DETAILS.confusion)}
+                className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+              >
+                <Info className="h-3 w-3" />
+                Details
+              </button>
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-center font-mono text-[11px]">
                 <thead>
@@ -268,9 +400,19 @@ export function Reports() {
       {train && train.history.length > 0 && (
         <section className="grid gap-4 lg:grid-cols-2">
           <div className="sail-panel p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-100">
-              Emergent Communication Loss Curve
-            </h3>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-100">
+                Emergent Communication Loss Curve
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveDetail(REPORT_DETAILS.loss)}
+                className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+              >
+                <Info className="h-3 w-3" />
+                Details
+              </button>
+            </div>
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={train.history}>
@@ -294,9 +436,19 @@ export function Reports() {
           </div>
 
           <div className="sail-panel p-5">
-            <h3 className="mb-3 text-sm font-semibold text-slate-100">
-              Agent B Receiver Reconstruction Accuracy (Validation)
-            </h3>
+            <div className="mb-3 flex items-center justify-between gap-2">
+              <h3 className="text-sm font-semibold text-slate-100">
+                Agent B Receiver Reconstruction Accuracy (Validation)
+              </h3>
+              <button
+                type="button"
+                onClick={() => setActiveDetail(REPORT_DETAILS.receiverAcc)}
+                className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+              >
+                <Info className="h-3 w-3" />
+                Details
+              </button>
+            </div>
             <div className="h-56 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={train.history}>
@@ -329,9 +481,19 @@ export function Reports() {
         <section className="space-y-4">
           <div className="grid gap-4 lg:grid-cols-2">
             <div className="sail-panel p-5">
-              <h3 className="mb-3 text-sm font-semibold text-slate-100">
-                3-Way Protocol Accuracy Comparison (%)
-              </h3>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-100">
+                  3-Way Protocol Accuracy Comparison (%)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setActiveDetail(REPORT_DETAILS.protocolAcc)}
+                  className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                >
+                  <Info className="h-3 w-3" />
+                  Details
+                </button>
+              </div>
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={comparisonChartData}>
@@ -357,9 +519,19 @@ export function Reports() {
             </div>
 
             <div className="sail-panel p-5">
-              <h3 className="mb-3 text-sm font-semibold text-slate-100">
-                Message Size Efficiency (Bytes — Lower is More Compact)
-              </h3>
+              <div className="mb-3 flex items-center justify-between gap-2">
+                <h3 className="text-sm font-semibold text-slate-100">
+                  Message Size Efficiency (Bytes — Lower is More Compact)
+                </h3>
+                <button
+                  type="button"
+                  onClick={() => setActiveDetail(REPORT_DETAILS.messageSize)}
+                  className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+                >
+                  <Info className="h-3 w-3" />
+                  Details
+                </button>
+              </div>
               <div className="h-60 w-full">
                 <ResponsiveContainer width="100%" height="100%">
                   <BarChart data={comparisonChartData}>
@@ -383,10 +555,18 @@ export function Reports() {
           </div>
 
           <div className="sail-panel overflow-hidden">
-            <div className="border-b border-sail-border/70 px-5 py-3.5">
+            <div className="flex items-center justify-between gap-2 border-b border-sail-border/70 px-5 py-3.5">
               <h3 className="text-sm font-semibold text-slate-100">
                 Measured 3-Way Protocol Benchmark Table (Test Set, n = 1,800)
               </h3>
+              <button
+                type="button"
+                onClick={() => setActiveDetail(REPORT_DETAILS.benchmarkTable)}
+                className="inline-flex items-center gap-1 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2 py-1 text-[10px] font-semibold text-cyan-300 hover:bg-cyan-500/20"
+              >
+                <Info className="h-3 w-3" />
+                Details
+              </button>
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
@@ -437,6 +617,10 @@ export function Reports() {
           </div>
         </section>
       )}
+      <InfoDetailModal
+        detail={activeDetail}
+        onClose={() => setActiveDetail(null)}
+      />
     </div>
   )
 }

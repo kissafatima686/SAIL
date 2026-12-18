@@ -34,6 +34,8 @@ class HumanDecoder:
         original_summary = {
             "event_id": comm_result.event_id,
             "device_id": orig.get("device_id", "UNKNOWN"),
+            "incident_text": orig.get("incident_text", ""),
+            "threat_headline": orig.get("threat_headline", ""),
             "failed_logins": orig.get("failed_logins"),
             "requests_per_minute": orig.get("requests_per_minute"),
             "data_transfer_mb": orig.get("data_transfer_mb"),

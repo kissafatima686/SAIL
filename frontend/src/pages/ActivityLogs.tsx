@@ -1,9 +1,8 @@
 import {
   Download,
   Eye,
-  FileJson,
-  FileSpreadsheet,
   Lock,
+  Printer,
   RefreshCw,
   ScrollText,
   Search,
@@ -37,14 +36,106 @@ const LOG_TABS: Array<{ id: LogTab; label: string }> = [
   { id: 'system', label: 'System Logs' },
 ]
 
-function downloadFile(filename: string, content: string, mime: string) {
-  const blob = new Blob([content], { type: mime })
-  const url = URL.createObjectURL(blob)
-  const a = document.createElement('a')
-  a.href = url
-  a.download = filename
-  a.click()
-  URL.revokeObjectURL(url)
+function escapeHtml(val: unknown): string {
+  return String(val ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+}
+
+function downloadAuditPdf(title: string, items: AuditLogRecord[]) {
+  const win = window.open('', '_blank', 'width=1024,height=740')
+  if (!win) {
+    window.print()
+    return
+  }
+
+  const rowsHtml = items
+    .map((r, idx) => {
+      const orig = (r.original_event_summary ?? {}) as Record<string, unknown>
+      const incident = String(orig.incident_text ?? orig.threat_headline ?? '').trim()
+      const digits = r.encoded_message ?? []
+      const code = digits.length ? `[${digits.join(' | ')}]` : '—'
+      const pred = r.decoded_prediction
+      const slotDecode =
+        digits.length === 4 && pred
+          ? `S1(${digits[0]}): ${(pred.predicted_threat ?? '').replace(/_/g, ' ')}<br/>` +
+            `S2(${digits[1]}): ${(pred.predicted_risk ?? '').toUpperCase()}<br/>` +
+            `S3(${digits[2]}): ${pred.predicted_device ?? r.affected_device ?? '—'}<br/>` +
+            `S4(${digits[3]}): ${r.proposed_action_display ?? r.proposed_action ?? '—'}`
+          : r.new_status
+            ? `${r.previous_status} → ${r.new_status}`
+            : r.notes ?? '—'
+      const solution = r.proposed_action_display ?? r.proposed_action ?? '—'
+      return `
+        <tr>
+          <td>${idx + 1}</td>
+          <td>${escapeHtml(new Date(r.timestamp).toLocaleString())}</td>
+          <td><code>${escapeHtml(r.event_id ?? '—')}</code></td>
+          <td><code>${escapeHtml(code)}</code>${incident ? `<div class="sub">${escapeHtml(incident)}</div>` : ''}</td>
+          <td><code>${escapeHtml(code)}</code></td>
+          <td>${slotDecode}</td>
+          <td>${escapeHtml(solution)}</td>
+        </tr>`
+    })
+    .join('')
+
+  win.document.write(`<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>${escapeHtml(title)}</title>
+  <style>
+    * { box-sizing: border-box; }
+    body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #0f172a; margin: 28px; }
+    .header { border-bottom: 2px solid #0f172a; padding-bottom: 12px; margin-bottom: 18px; display: flex; justify-content: space-between; align-items: flex-end; }
+    .brand { font-size: 20px; font-weight: 800; letter-spacing: 0.02em; color: #0f172a; margin: 0; }
+    .subbrand { font-size: 12px; color: #475569; margin: 3px 0 0; }
+    .meta { text-align: right; font-size: 11px; color: #334155; line-height: 1.5; }
+    table { width: 100%; border-collapse: collapse; font-size: 11px; }
+    th, td { border: 1px solid #cbd5e1; padding: 7px 8px; text-align: left; vertical-align: top; }
+    th { background: #0f172a; color: #ffffff; text-transform: uppercase; font-size: 10px; letter-spacing: 0.04em; }
+    tr:nth-child(even) td { background: #f8fafc; }
+    code { font-family: Consolas, ui-monospace, monospace; font-weight: 600; color: #0f172a; }
+    .sub { font-size: 10px; color: #475569; margin-top: 3px; }
+    .footer { margin-top: 16px; font-size: 10px; color: #64748b; text-align: right; }
+    @media print { body { margin: 10mm; } }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1 class="brand">SAIL AUDIT REPORT</h1>
+      <p class="subbrand">${escapeHtml(title)} · Secure Agent Interaction Language</p>
+    </div>
+    <div class="meta">
+      <div><strong>Generated:</strong> ${escapeHtml(new Date().toLocaleString())}</div>
+      <div><strong>Total Records:</strong> ${items.length}</div>
+    </div>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th>#</th>
+        <th>Timestamp</th>
+        <th>Event ID</th>
+        <th>Agent A Code &amp; Input</th>
+        <th>Agent B Code</th>
+        <th>Decoded Slots (Words)</th>
+        <th>Solution</th>
+      </tr>
+    </thead>
+    <tbody>${rowsHtml}</tbody>
+  </table>
+  <div class="footer">SAIL — Emergent Multi-Agent Communication Audit Log (Save as PDF)</div>
+</body>
+</html>`)
+  win.document.close()
+  win.focus()
+  win.setTimeout(() => {
+    win.print()
+  }, 250)
 }
 
 export function ActivityLogs() {
@@ -155,99 +246,31 @@ export function ActivityLogs() {
     })
   }, [records, activeTab, search, deviceFilter])
 
-  const handleExportJson = () => {
-    downloadFile(
-      `sail_audit_logs_${new Date().toISOString().slice(0, 10)}.json`,
-      JSON.stringify(filtered, null, 2),
-      'application/json',
-    )
-  }
-
-  const handleExportCsv = () => {
-    const headers = [
-      'timestamp',
-      'record_type',
-      'event_id',
-      'message_id',
-      'affected_device',
-      'encoded_message',
-      'predicted_threat',
-      'predicted_risk',
-      'confidence',
-      'proposed_action',
-      'approval_status',
-      'execution_status',
-    ]
-    const rows = filtered.map((r) => [
-      r.timestamp ?? '',
-      r.record_type ?? '',
-      r.event_id ?? '',
-      r.message_id ?? r.action_id ?? '',
-      r.affected_device ?? '',
-      r.encoded_message ? `[${r.encoded_message.join(' ')}]` : '',
-      r.decoded_prediction?.predicted_threat ?? '',
-      r.decoded_prediction?.predicted_risk ?? '',
-      r.confidence ?? '',
-      r.proposed_action ?? '',
-      r.approval_status ?? '',
-      r.execution_status ?? '',
-    ])
-    const csv = [
-      headers.join(','),
-      ...rows.map((row) =>
-        row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(','),
-      ),
-    ].join('\n')
-    downloadFile(
-      `sail_audit_logs_${new Date().toISOString().slice(0, 10)}.csv`,
-      csv,
-      'text/csv;charset=utf-8',
-    )
-  }
-
   return (
     <div className="space-y-6">
-      {/* Header */}
-      <section className="sail-panel flex flex-wrap items-center justify-between gap-4 p-5">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
-              <Lock className="h-3 w-3" />
-              APPEND-ONLY AUDIT LOG (IMMUTABLE)
+      {/* Compact Action Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-300">
+            <Lock className="h-3 w-3" />
+            APPEND-ONLY
+          </span>
+          {summary && (
+            <span className="font-mono text-xs text-slate-400">
+              {summary.total_records} records · {summary.total_communications} exchanges
             </span>
-            {summary && (
-              <span className="font-mono text-xs text-slate-400">
-                {summary.total_records} total records · {summary.total_communications} exchanges
-              </span>
-            )}
-          </div>
-          <h2 className="mt-1 text-xl font-bold tracking-tight text-slate-100">
-            System Activity &amp; Communication Logs
-          </h2>
-          <p className="text-xs text-slate-400">
-            Review every event, agent interaction, prediction, proposed solution,
-            and human-supervised decision.
-          </p>
+          )}
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
-            onClick={handleExportCsv}
+            onClick={() => downloadAuditPdf('Activity & Communication Logs', filtered)}
             disabled={filtered.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sail-border bg-sail-panel px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/40 disabled:opacity-40"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-3 py-1.5 text-xs font-semibold text-cyan-200 hover:bg-cyan-500/25 disabled:opacity-40"
           >
-            <FileSpreadsheet className="h-3.5 w-3.5 text-emerald-400" />
-            Export CSV
-          </button>
-          <button
-            type="button"
-            onClick={handleExportJson}
-            disabled={filtered.length === 0}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-sail-border bg-sail-panel px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-violet-500/40 disabled:opacity-40"
-          >
-            <FileJson className="h-3.5 w-3.5 text-violet-400" />
-            Export JSON
+            <Printer className="h-3.5 w-3.5 text-cyan-300" />
+            Download as PDF
           </button>
           <button
             type="button"
@@ -258,7 +281,7 @@ export function ActivityLogs() {
             Refresh
           </button>
         </div>
-      </section>
+      </div>
 
       {/* A. 7 Category Tabs + Search/Filter */}
       <section className="sail-panel p-4 space-y-3">
@@ -318,10 +341,15 @@ export function ActivityLogs() {
             <ScrollText className="h-4 w-4 text-cyan-400" />
             Audit Records ({filtered.length})
           </span>
-          <span className="flex items-center gap-1 text-[11px] text-slate-500">
-            <Download className="h-3 w-3" />
-            Read-only · No delete/edit allowed
-          </span>
+          <button
+            type="button"
+            disabled={records.length === 0}
+            onClick={() => downloadAuditPdf('Complete Audit Records', records)}
+            className="inline-flex items-center gap-1.5 rounded-md border border-cyan-500/35 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-medium text-cyan-300 transition-colors hover:bg-cyan-500/20 disabled:opacity-40"
+          >
+            <Download className="h-3.5 w-3.5" />
+            Download All as PDF ({records.length})
+          </button>
         </div>
 
         {filtered.length === 0 ? (
@@ -336,12 +364,12 @@ export function ActivityLogs() {
               <thead className="border-b border-sail-border/70 bg-sail-bg/60 text-[11px] uppercase tracking-wider text-slate-400">
                 <tr>
                   <th className="px-4 py-3">ID</th>
-                  <th className="px-4 py-3">Timestamp</th>
-                  <th className="px-4 py-3">Event ID</th>
-                  <th className="px-4 py-3">Activity Type</th>
-                  <th className="px-4 py-3">Input / Signal</th>
-                  <th className="px-4 py-3">Output / Proposed Solution</th>
-                  <th className="px-4 py-3">Status</th>
+                  <th className="px-4 py-3">Time</th>
+                  <th className="px-4 py-3">Event</th>
+                  <th className="px-4 py-3">Type</th>
+                  <th className="px-4 py-3">Agent A Code</th>
+                  <th className="px-4 py-3">Agent B Code</th>
+                  <th className="px-4 py-3">Decoded Meaning</th>
                   <th className="px-4 py-3 text-right">Inspect</th>
                 </tr>
               </thead>
@@ -364,31 +392,52 @@ export function ActivityLogs() {
                     <td className="px-4 py-3 font-mono text-[11px] uppercase text-violet-300">
                       {rec.record_type.replace(/_/g, ' ')}
                     </td>
-                    <td className="px-4 py-3 font-mono text-cyan-200">
+                    <td className="px-4 py-3 font-mono font-semibold text-cyan-300">
                       {rec.encoded_message
-                        ? `[${rec.encoded_message.join(', ')}]`
+                        ? `[${rec.encoded_message.join(' | ')}]`
+                        : '—'}
+                    </td>
+                    <td className="px-4 py-3 font-mono font-semibold text-violet-300">
+                      {rec.encoded_message
+                        ? `[${rec.encoded_message.join(' | ')}]`
                         : rec.affected_device ?? '—'}
                     </td>
                     <td className="max-w-xs truncate px-4 py-3 text-slate-200">
-                      {rec.proposed_action_display ??
-                        rec.proposed_action ??
-                        (rec.new_status ? `${rec.previous_status} → ${rec.new_status}` : rec.error ?? '—')}
-                    </td>
-                    <td className="px-4 py-3 font-mono text-slate-300">
-                      {rec.approval_status ?? rec.execution_status ?? 'recorded'}
+                      {rec.decoded_prediction
+                        ? `${(rec.decoded_prediction.predicted_threat ?? '').replace(/_/g, ' ')} · ${(rec.decoded_prediction.predicted_risk ?? '').toUpperCase()} · ${rec.decoded_prediction.predicted_device ?? rec.affected_device ?? '—'}`
+                        : rec.new_status
+                          ? `${rec.previous_status} → ${rec.new_status}`
+                          : rec.notes ?? rec.error ?? '—'}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation()
-                          void openInspector(rec)
-                        }}
-                        className="inline-flex items-center gap-1 font-medium text-cyan-400 hover:text-cyan-300"
-                      >
-                        <Eye className="h-3.5 w-3.5" />
-                        View
-                      </button>
+                      <div className="inline-flex items-center gap-3">
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            downloadAuditPdf(
+                              `Single Record Report — ${rec.event_id ?? rec.message_id ?? 'LOG'}`,
+                              [rec],
+                            )
+                          }}
+                          title="Print / Save this record as PDF"
+                          className="inline-flex items-center gap-1 font-medium text-slate-300 hover:text-cyan-300"
+                        >
+                          <Printer className="h-3.5 w-3.5" />
+                          PDF
+                        </button>
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            void openInspector(rec)
+                          }}
+                          className="inline-flex items-center gap-1 font-medium text-cyan-400 hover:text-cyan-300"
+                        >
+                          <Eye className="h-3.5 w-3.5" />
+                          View
+                        </button>
+                      </div>
                     </td>
                   </tr>
                 ))}
@@ -408,21 +457,31 @@ export function ActivityLogs() {
           />
           <aside className="relative z-10 flex h-full w-full max-w-xl flex-col border-l border-sail-border bg-sail-surface shadow-panel">
             <div className="flex items-center justify-between border-b border-sail-border/80 px-5 py-4">
-              <div>
-                <h3 className="font-mono text-sm font-bold text-slate-100">
-                  Audit Inspector {storyEventId ? `· ${storyEventId}` : ''}
-                </h3>
-                <p className="text-[11px] text-slate-400">
-                  Chronological recorded events from logs/audit_log.jsonl
-                </p>
+              <h3 className="font-mono text-sm font-bold text-slate-100">
+                Audit Inspector {storyEventId ? `· ${storyEventId}` : ''}
+              </h3>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    downloadAuditPdf(
+                      `Event Audit Report ${storyEventId ? `— ${storyEventId}` : ''}`,
+                      eventStory,
+                    )
+                  }
+                  className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-500/40 bg-cyan-500/15 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/25"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Save PDF
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSelectedRecord(null)}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-sail-panel hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
-              <button
-                type="button"
-                onClick={() => setSelectedRecord(null)}
-                className="rounded-lg p-1.5 text-slate-400 hover:bg-sail-panel hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
             </div>
 
             <div className="flex-1 space-y-4 overflow-y-auto p-5 text-xs">
@@ -440,33 +499,154 @@ export function ActivityLogs() {
                     </span>
                   </div>
 
-                  {entry.record_type === 'communication' && (
-                    <div className="space-y-1.5">
-                      <p className="text-slate-300">
-                        <strong className="text-cyan-300">Agent A</strong> sent
-                        learned signal{' '}
-                        <code className="font-mono font-bold text-cyan-200">
-                          [{entry.encoded_message?.join(', ')}]
-                        </code>{' '}
-                        to <strong className="text-violet-300">Agent B</strong>{' '}
-                        (model <code className="font-mono">{entry.model_version}</code>).
-                      </p>
-                      <p className="text-slate-300">
-                        <strong className="text-violet-300">Agent B</strong>{' '}
-                        decoded:{' '}
-                        <span className="font-semibold text-slate-100">
-                          {entry.decoded_prediction?.predicted_threat?.replace(/_/g, ' ')}
-                        </span>{' '}
-                        / <span className="uppercase text-amber-300">{entry.decoded_prediction?.predicted_risk}</span>{' '}
-                        on <span className="font-mono">{entry.affected_device}</span>{' '}
-                        ({((entry.confidence ?? 0) * 100).toFixed(1)}% conf).
-                      </p>
-                      <p className="text-emerald-300">
-                        <strong>Proposed Solution:</strong>{' '}
-                        {entry.proposed_action_display} — {entry.solution_reason}
-                      </p>
-                    </div>
-                  )}
+                  {entry.record_type === 'communication' && (() => {
+                    const orig = (entry.original_event_summary ?? {}) as Record<string, unknown>
+                    const incidentMsg = String(orig.incident_text ?? '').trim()
+                    const digits = entry.encoded_message ?? []
+                    const pred = entry.decoded_prediction
+                    const agentASlots = [
+                      {
+                        role: 'Source Host',
+                        word: String(orig.device_id ?? entry.affected_device ?? '—'),
+                        color: 'text-cyan-300 font-mono font-semibold',
+                      },
+                      {
+                        role: 'Traffic / Logins',
+                        word: `Logins: ${String(orig.failed_logins ?? '—')} · Req/m: ${String(orig.requests_per_minute ?? '—')}`,
+                        color: 'text-slate-100 font-mono',
+                      },
+                      {
+                        role: 'Data / Access',
+                        word: `${String(orig.data_transfer_mb ?? '—')} MB · Unusual: ${String(orig.unusual_access ?? 0)}`,
+                        color: 'text-slate-100 font-mono',
+                      },
+                      {
+                        role: 'Conn. Context',
+                        word: `Conn/m: ${String(orig.connection_frequency ?? '—')} · ${String(orig.event_duration ?? '—')}s`,
+                        color: 'text-slate-200 font-mono',
+                      },
+                    ]
+                    const agentBSlots = [
+                      {
+                        role: 'Threat',
+                        word: (pred?.predicted_threat ?? 'unknown').replace(/_/g, ' '),
+                        conf:
+                          pred?.threat_confidence !== undefined
+                            ? `${(pred.threat_confidence * 100).toFixed(0)}%`
+                            : '',
+                        color: 'text-slate-100 capitalize',
+                      },
+                      {
+                        role: 'Risk',
+                        word: (pred?.predicted_risk ?? 'unknown').toUpperCase(),
+                        conf:
+                          pred?.risk_confidence !== undefined
+                            ? `${(pred.risk_confidence * 100).toFixed(0)}%`
+                            : '',
+                        color: 'text-amber-300 font-bold',
+                      },
+                      {
+                        role: 'Device',
+                        word: pred?.predicted_device ?? entry.affected_device ?? '—',
+                        conf:
+                          pred?.device_confidence !== undefined
+                            ? `${(pred.device_confidence * 100).toFixed(0)}%`
+                            : '',
+                        color: 'text-cyan-300 font-mono font-semibold',
+                      },
+                      {
+                        role: 'Action',
+                        word: entry.proposed_action_display ?? entry.proposed_action ?? '—',
+                        conf: '',
+                        color: 'text-emerald-300',
+                      },
+                    ]
+                    return (
+                      <div className="space-y-3">
+                        {incidentMsg && (
+                          <div className="rounded-lg border border-sail-border/70 bg-sail-surface/80 px-3 py-2">
+                            <p className="text-[10px] uppercase tracking-wider text-slate-400">
+                              Incident Input
+                            </p>
+                            <p className="mt-0.5 text-slate-100">{incidentMsg}</p>
+                          </div>
+                        )}
+
+                        {/* Agent A Encoded Slots */}
+                        <div className="overflow-hidden rounded-lg border border-cyan-500/35 bg-sail-surface/60">
+                          <div className="flex items-center justify-between border-b border-cyan-500/25 bg-cyan-500/10 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
+                            <span>Agent A Encoded Slots</span>
+                            <span className="font-mono text-cyan-200">
+                              [{digits.join(' | ')}]
+                            </span>
+                          </div>
+                          <div className="divide-y divide-sail-border/50">
+                            {digits.map((digit, slotIdx) => {
+                              const m = agentASlots[slotIdx]
+                              return (
+                                <div
+                                  key={`a-${slotIdx}`}
+                                  className="flex items-center justify-between gap-3 px-3 py-2"
+                                >
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="flex h-6 w-6 items-center justify-center rounded border border-cyan-400/50 bg-cyan-500/15 font-mono text-xs font-bold text-cyan-200">
+                                      {digit}
+                                    </span>
+                                    <span className="font-mono text-[10px] text-slate-400">
+                                      Slot {slotIdx + 1} · {m?.role ?? 'Feature'}
+                                    </span>
+                                  </div>
+                                  <span className={`text-[11px] ${m?.color ?? 'text-slate-100'}`}>
+                                    {m?.word ?? '—'}
+                                  </span>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Agent B Decoded Slots */}
+                        <div className="overflow-hidden rounded-lg border border-violet-500/35 bg-sail-surface/60">
+                          <div className="flex items-center justify-between border-b border-violet-500/25 bg-violet-500/10 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-violet-300">
+                            <span>Agent B Decoded Slots</span>
+                            <span className="font-mono text-amber-300">
+                              [{digits.join(' | ')}]
+                            </span>
+                          </div>
+                          <div className="divide-y divide-sail-border/50">
+                            {digits.map((digit, slotIdx) => {
+                              const m = agentBSlots[slotIdx]
+                              return (
+                                <div
+                                  key={`b-${slotIdx}`}
+                                  className="flex items-center justify-between gap-3 px-3 py-2"
+                                >
+                                  <div className="flex items-center gap-2.5">
+                                    <span className="flex h-6 w-6 items-center justify-center rounded border border-violet-400/50 bg-violet-500/15 font-mono text-xs font-bold text-violet-200">
+                                      {digit}
+                                    </span>
+                                    <span className="font-mono text-[10px] text-slate-400">
+                                      Slot {slotIdx + 1} · {m?.role ?? 'Decoded'}
+                                    </span>
+                                  </div>
+                                  <div className="text-right">
+                                    <p className={`text-xs font-medium ${m?.color ?? 'text-slate-100'}`}>
+                                      {m?.word ?? '—'}
+                                    </p>
+                                    {m?.conf && (
+                                      <p className="font-mono text-[10px] text-slate-400">
+                                        {m.conf}
+                                      </p>
+                                    )}
+                                  </div>
+                                </div>
+                              )
+                            })}
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })()}
 
                   {entry.record_type === 'approval_decision' && (
                     <p className="text-slate-200">

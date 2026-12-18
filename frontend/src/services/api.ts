@@ -134,8 +134,18 @@ export async function fetchOverview(): Promise<OverviewResponse> {
   return res.json()
 }
 
+export interface PrecautionItem {
+  text: string
+  learned: boolean
+  times_confirmed: number
+}
+
 export interface AnalyzeResponse {
-  input_mode: 'structured_scenario' | 'text_to_synthetic_event' | 'recorded_sample'
+  input_mode:
+    | 'structured_scenario'
+    | 'text_to_synthetic_event'
+    | 'custom_telemetry'
+    | 'recorded_sample'
   incident_text: string
   message_id: string
   event_id: string
@@ -181,6 +191,8 @@ export interface AnalyzeResponse {
     threat_display?: string
     risk_display?: string
   }
+  precautions?: PrecautionItem[]
+  review_pass?: number
   recommendation: {
     action_id: string
     recommended_action: string
@@ -193,11 +205,44 @@ export interface AnalyzeResponse {
   }
 }
 
+export interface CustomTelemetryInput {
+  device_id: string
+  failed_logins: number
+  requests_per_minute: number
+  data_transfer_mb: number
+  unusual_access: number
+  connection_frequency: number
+  hour_of_day: number
+  event_duration: number
+}
+
+export async function teachAgentMeasure(
+  threat_type: string,
+  measure: string,
+  incident_text = '',
+): Promise<{ threat_type: string; precautions: PrecautionItem[] }> {
+  const res = await fetch(`${API_BASE_URL}/feedback/measure`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ threat_type, measure, incident_text }),
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.error ?? `Failed to save measure (HTTP ${res.status})`)
+  }
+  return res.json()
+}
+
 export async function analyzeIncident(payload: {
   incident_text?: string
   threat_type?: string
   device_id?: string
   target_risk?: string
+  custom_event?: CustomTelemetryInput
+  review_pass?: number
 }): Promise<AnalyzeResponse> {
   const res = await fetch(`${API_BASE_URL}/analyze`, {
     method: 'POST',
@@ -210,6 +255,45 @@ export async function analyzeIncident(payload: {
   const data = await res.json().catch(() => ({}))
   if (!res.ok) {
     throw new Error(data.error || `Analyze request failed (HTTP ${res.status})`)
+  }
+  return data
+}
+
+export interface DecodeSymbolsResponse {
+  decoded: {
+    predicted_threat: string
+    threat_display: string
+    threat_confidence: number
+    predicted_risk: string
+    risk_display: string
+    risk_confidence: number
+    predicted_device: string
+    device_confidence: number
+    overall_confidence: number
+    formatted_message: string
+    model_version: string
+  }
+  recommendation: {
+    recommended_action: string
+    action_display: string
+    target_device: string
+    requires_approval: boolean
+    rationale: string
+  }
+}
+
+export async function decodeSymbols(symbols: number[]): Promise<DecodeSymbolsResponse> {
+  const res = await fetch(`${API_BASE_URL}/decode`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: 'application/json',
+    },
+    body: JSON.stringify({ symbols }),
+  })
+  const data = await res.json().catch(() => ({}))
+  if (!res.ok) {
+    throw new Error(data.error || `Symbol decoding failed (HTTP ${res.status})`)
   }
   return data
 }

@@ -7,7 +7,6 @@ import {
   ScrollText,
   Settings,
   ShieldAlert,
-  User,
   type LucideIcon,
 } from 'lucide-react'
 
@@ -26,7 +25,7 @@ export const NAV_ITEMS: NavItem[] = [
     id: 'overview',
     label: 'Overview',
     path: '/',
-    subtitle: 'Cybersecurity Intelligence Center',
+    subtitle: 'Simulated Network Defense & Telemetry Hub',
     icon: LayoutDashboard,
     stage: 2,
   },
@@ -70,14 +69,6 @@ export const NAV_ITEMS: NavItem[] = [
     subtitle: 'Noise Robustness, Generalization & Ablations',
     icon: FlaskConical,
     stage: 7,
-  },
-  {
-    id: 'profile',
-    label: 'Profile',
-    path: '/profile',
-    subtitle: 'Supervisor Account & Preferences',
-    icon: User,
-    stage: 8,
   },
   {
     id: 'settings',

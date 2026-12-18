@@ -24,6 +24,7 @@ Usage:
 
 from __future__ import annotations
 
+from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import json
@@ -31,12 +32,19 @@ from pathlib import Path
 import platform
 import sys
 import threading
+import time
+from types import SimpleNamespace
 from typing import Any, Dict, List, Optional, Tuple
 from urllib.parse import parse_qs, urlparse
+import uuid
 
+import numpy as np
+
+from agents.numpy_inference import NumpyReceiverAgent, NumpySenderAgent
 from config import (
     DEFAULT_COMM_CONFIG,
     DEVICE_LIST,
+    LOGS_DIR,
     MODELS_DIR,
     RESULTS_DIR,
     TEST_CSV,
@@ -57,6 +65,41 @@ from monitoring.audit_logger import AuditLogger
 from monitoring.message_monitor import MessageMonitor
 
 
+LEARNED_MEASURES_PATH = LOGS_DIR / "learned_measures.json"
+
+BASELINE_PRECAUTIONS: Dict[str, List[str]] = {
+    "login_anomaly": [
+        "Rate-limit or temporarily lock repeated failed login attempts.",
+        "Reset targeted passwords and enable MFA immediately.",
+        "Audit auth logs to identify the brute-force source.",
+    ],
+    "unusual_traffic": [
+        "Apply rate-limiting and filter abnormal traffic sources.",
+        "Inspect host services for floods or request loops.",
+        "Isolate the simulated host if traffic spikes persist.",
+    ],
+    "unusual_data_transfer": [
+        "Verify whether the large outbound transfer was authorized.",
+        "Restrict external egress permissions until reviewed.",
+        "Audit recently accessed files for potential data leaks.",
+    ],
+    "suspicious_access": [
+        "Revoke unauthorized privileges to restricted resources.",
+        "Verify off-hours access against approved schedules.",
+        "Flag the host and monitor resource access closely.",
+    ],
+    "suspicious_connection": [
+        "Terminate unrecognized outbound/inbound connections.",
+        "Check neighboring hosts for lateral movement patterns.",
+        "Increase network telemetry monitoring on this host.",
+    ],
+    "normal": [
+        "Telemetry looks normal — no isolation required.",
+        "Continue standard passive monitoring and logging.",
+    ],
+}
+
+
 def _read_json_if_exists(path: Path) -> Optional[Dict[str, Any]]:
     if not path.is_file():
         return None
@@ -64,6 +107,21 @@ def _read_json_if_exists(path: Path) -> Optional[Dict[str, Any]]:
         return json.loads(path.read_text(encoding="utf-8"))
     except (json.JSONDecodeError, OSError):
         return None
+
+
+def _extract_threat_headline(text: str, fallback_threat: str) -> str:
+    """Extract the concise main phrase from a user's incident message."""
+    cleaned = " ".join(text.strip().split())
+    if not cleaned:
+        return fallback_threat.replace("_", " ").title()
+    # Take the first sentence/clause and keep it crisp for table display
+    for sep in (".", "!", "?", ";", "\n"):
+        if sep in cleaned:
+            first = cleaned.split(sep, 1)[0].strip()
+            if len(first) >= 8:
+                cleaned = first
+                break
+    return cleaned if len(cleaned) <= 58 else f"{cleaned[:55].rstrip()}..."
 
 
 def _parse_incident_text_to_scenario(text: str) -> Tuple[str, str, Optional[str]]:
@@ -90,27 +148,105 @@ def _parse_incident_text_to_scenario(text: str) -> Tuple[str, str, Optional[str]
         elif "engineering" in low:
             device_id = "PC-01"
 
-    if any(k in low for k in ("login", "password", "auth", "brute", "credential")):
+    if any(
+        k in low
+        for k in (
+            "login",
+            "password",
+            "pass",
+            "auth",
+            "brute",
+            "credential",
+            "sign in",
+            "signin",
+            "account",
+            "galat",
+            "bar bar",
+            "failed",
+        )
+    ):
         threat = "login_anomaly"
-    elif any(k in low for k in ("data", "transfer", "exfil", "upload", "download", "gb", "mb")):
+    elif any(
+        k in low
+        for k in (
+            "data",
+            "transfer",
+            "exfil",
+            "upload",
+            "download",
+            "gb",
+            "mb",
+            "leak",
+            "steal",
+            "chori",
+            "backup",
+            "export",
+            "send",
+        )
+    ):
         threat = "unusual_data_transfer"
-    elif any(k in low for k in ("traffic", "flood", "ddos", "requests", "spike", "bandwidth")):
+    elif any(
+        k in low
+        for k in (
+            "traffic",
+            "flood",
+            "ddos",
+            "dos",
+            "requests",
+            "spike",
+            "bandwidth",
+            "slow",
+            "hang",
+            "overload",
+            "spam",
+        )
+    ):
         threat = "unusual_traffic"
-    elif any(k in low for k in ("access", "resource", "privilege", "admin", "unauthorized", "file")):
+    elif any(
+        k in low
+        for k in (
+            "access",
+            "resource",
+            "privilege",
+            "admin",
+            "unauthorized",
+            "file",
+            "folder",
+            "secret",
+            "restricted",
+            "permission",
+            "hack",
+        )
+    ):
         threat = "suspicious_access"
-    elif any(k in low for k in ("connection", "port", "beacon", "outbound", "lateral", "socket")):
+    elif any(
+        k in low
+        for k in (
+            "connection",
+            "port",
+            "beacon",
+            "outbound",
+            "lateral",
+            "socket",
+            "scan",
+            "unknown ip",
+            "remote",
+            "malware",
+            "bot",
+        )
+    ):
         threat = "suspicious_connection"
-    elif any(k in low for k in ("normal", "routine", "benign", "healthy")):
+    elif any(k in low for k in ("normal", "routine", "benign", "healthy", "safe", "theek")):
         threat = "normal"
     else:
         threat = "unusual_traffic"
 
     target_risk: Optional[str] = None
-    if "critical" in low or "severe" in low or "urgent" in low:
+    if any(k in low for k in ("critical", "severe", "urgent", "emergency", "bohat zyada", "bahut zyada", "attack")):
         target_risk = "critical"
-    elif "high" in low:
+    elif any(k in low for k in ("high", "zyada", "dangerous", "serious")):
         target_risk = "high"
-    elif "medium" in low or "moderate" in low:
+    elif any(k in low for k in ("medium", "moderate", "thora", "suspicious")):
         target_risk = "medium"
     elif threat == "normal":
         target_risk = "low"
@@ -140,11 +276,149 @@ class SAILBackendState:
             audit_logger=self.audit_logger,
         )
 
-        self._agent_manager: Any = None
+        self._numpy_sender: Optional[NumpySenderAgent] = None
+        self._numpy_receiver: Optional[NumpyReceiverAgent] = None
         self._agent_manager_error: Optional[str] = None
         self._preprocessor: Optional[FeaturePreprocessor] = None
         self._anomaly_detector: Optional[AnomalyDetector] = None
         self._threat_classifier: Optional[ThreatClassifier] = None
+        self._learned_measures: Dict[str, Any] = self._load_learned_measures()
+
+    def _load_learned_measures(self) -> Dict[str, Any]:
+        data = _read_json_if_exists(LEARNED_MEASURES_PATH)
+        if isinstance(data, dict) and isinstance(data.get("measures_by_threat"), dict):
+            return data
+        return {"measures_by_threat": {}, "approval_counts": {}}
+
+    def _save_learned_measures(self) -> None:
+        LEARNED_MEASURES_PATH.parent.mkdir(parents=True, exist_ok=True)
+        LEARNED_MEASURES_PATH.write_text(
+            json.dumps(self._learned_measures, indent=2, ensure_ascii=False),
+            encoding="utf-8",
+        )
+
+    def get_precautions_for_threat(
+        self,
+        threat_type: str,
+        review_pass: int = 0,
+        event: Optional[Dict[str, Any]] = None,
+        device_id: Optional[str] = None,
+        risk_level: Optional[str] = None,
+    ) -> List[Dict[str, Any]]:
+        learned_entries = self._learned_measures.get("measures_by_threat", {}).get(
+            threat_type, []
+        )
+        items: List[Dict[str, Any]] = []
+        seen_low = set()
+        for entry in sorted(
+            learned_entries, key=lambda x: int(x.get("times_confirmed", 1)), reverse=True
+        ):
+            txt = str(entry.get("text", "")).strip()
+            if txt and txt.lower() not in seen_low:
+                seen_low.add(txt.lower())
+                items.append(
+                    {
+                        "text": txt,
+                        "learned": True,
+                        "times_confirmed": int(entry.get("times_confirmed", 1)),
+                    }
+                )
+
+        if review_pass >= 1 and event is not None:
+            dev = device_id or str(event.get("device_id", "host"))
+            risk_txt = (risk_level or "high").upper()
+            rpm = float(event.get("requests_per_minute", 0))
+            mb = float(event.get("data_transfer_mb", 0))
+            logins = int(event.get("failed_logins", 0))
+            conns = float(event.get("connection_frequency", 0))
+            refined_map: Dict[str, List[str]] = {
+                "login_anomaly": [
+                    f"Lock authentication on {dev} after {logins} failed logins and block offending source IP.",
+                    f"Force immediate credential reset + MFA verification for accounts on {dev} ({risk_txt} risk).",
+                    f"Preserve {dev} auth logs for forensic correlation and check lateral login attempts.",
+                ],
+                "unusual_traffic": [
+                    f"Throttle inbound/outbound traffic on {dev} ({rpm:.0f} req/min) using strict rate limits.",
+                    f"Capture packet headers on {dev} to separate flood/bot sources from legitimate services.",
+                    f"Keep {dev} isolated in simulation ({risk_txt} risk) until request rate returns to baseline.",
+                ],
+                "unusual_data_transfer": [
+                    f"Halt outbound transfer from {dev} ({mb:.0f} MB detected) and block external egress.",
+                    f"Audit sensitive file access on {dev} to verify whether data exfiltration occurred.",
+                    f"Snapshot {dev} telemetry ({risk_txt} risk) and require supervisor clearance before restoring egress.",
+                ],
+                "suspicious_access": [
+                    f"Revoke elevated/restricted resource sessions on {dev} immediately ({risk_txt} risk).",
+                    f"Cross-check off-hours access on {dev} against approved admin maintenance tickets.",
+                    f"Enable strict read-only auditing on targeted resources and flag {dev} for investigation.",
+                ],
+                "suspicious_connection": [
+                    f"Drop unrecognized sockets on {dev} ({conns:.0f} conn/min) and block suspicious remote endpoints.",
+                    f"Scan neighboring hosts for lateral connections originating from {dev}.",
+                    f"Maintain heightened telemetry capture on {dev} ({risk_txt} risk) until cleared.",
+                ],
+                "normal": [
+                    f"Re-verified {dev} telemetry ({rpm:.0f} req/min, {mb:.0f} MB) — matches normal baseline.",
+                    f"No containment action required on {dev}; retain audit record.",
+                ],
+            }
+            for ref in refined_map.get(threat_type, refined_map["unusual_traffic"]):
+                if ref.lower() not in seen_low:
+                    seen_low.add(ref.lower())
+                    items.append({"text": ref, "learned": False, "times_confirmed": 0})
+            return items
+
+        for base in BASELINE_PRECAUTIONS.get(threat_type, BASELINE_PRECAUTIONS["unusual_traffic"]):
+            if base.lower() not in seen_low:
+                seen_low.add(base.lower())
+                items.append({"text": base, "learned": False, "times_confirmed": 0})
+        return items
+
+    def learn_measure(
+        self, threat_type: str, measure: str, incident_text: str = ""
+    ) -> Dict[str, Any]:
+        with self.lock:
+            cleaned = measure.strip()
+            if not cleaned:
+                raise ValueError("Precaution measure text cannot be empty.")
+            if threat_type not in THREAT_TYPES:
+                raise ValueError(f"Invalid threat_type '{threat_type}'.")
+
+            by_threat = self._learned_measures.setdefault("measures_by_threat", {})
+            entries = by_threat.setdefault(threat_type, [])
+            matched = None
+            for entry in entries:
+                if str(entry.get("text", "")).strip().lower() == cleaned.lower():
+                    matched = entry
+                    break
+            now_iso = datetime.now(timezone.utc).isoformat()
+            if matched is not None:
+                matched["times_confirmed"] = int(matched.get("times_confirmed", 1)) + 1
+                matched["updated_at"] = now_iso
+            else:
+                entries.append(
+                    {
+                        "text": cleaned,
+                        "times_confirmed": 1,
+                        "learned_at": now_iso,
+                        "updated_at": now_iso,
+                        "source_incident": incident_text[:200],
+                    }
+                )
+            self._save_learned_measures()
+            self.audit_logger.log_record(
+                {
+                    "record_type": "policy_feedback",
+                    "timestamp": now_iso,
+                    "threat_type": threat_type,
+                    "learned_measure": cleaned,
+                    "source_incident": incident_text[:200],
+                }
+            )
+            return {
+                "threat_type": threat_type,
+                "precautions": self.get_precautions_for_threat(threat_type),
+            }
 
     def _get_detection_models(
         self,
@@ -157,18 +431,50 @@ class SAILBackendState:
             self._threat_classifier = ThreatClassifier.load()
         return self._preprocessor, self._anomaly_detector, self._threat_classifier
 
-    def _get_agent_manager(self) -> Any:
-        if self._agent_manager is not None:
-            return self._agent_manager
-        try:
-            from agents.agent_manager import AgentManager
+    def _get_numpy_agents(self) -> Tuple[NumpySenderAgent, NumpyReceiverAgent]:
+        if self._numpy_sender is None:
+            self._numpy_sender = NumpySenderAgent.load_checkpoint()
+        if self._numpy_receiver is None:
+            self._numpy_receiver = NumpyReceiverAgent.load_checkpoint()
+        self._agent_manager_error = None
+        return self._numpy_sender, self._numpy_receiver
 
-            self._agent_manager = AgentManager.from_checkpoints()
-            self._agent_manager_error = None
-            return self._agent_manager
-        except Exception as exc:
-            self._agent_manager_error = f"{type(exc).__name__}: {exc}"
-            raise
+    def _run_event_through_agents(self, event: Dict[str, Any]) -> SimpleNamespace:
+        """Run Event -> Detector -> Trained Sender (.pt) -> Trained Receiver (.pt) in pure NumPy."""
+        prep, anom_det, clf = self._get_detection_models()
+        sender, receiver = self._get_numpy_agents()
+
+        x_base = prep.transform_single_event(event)
+        anom_info = anom_det.predict_single(x_base)
+        clf_info = clf.predict_single(x_base)
+
+        score_col = np.array([[anom_info["anomaly_score"]]], dtype=np.float32)
+        probs_col = np.array([clf_info["threat_probabilities"]], dtype=np.float32)
+        x_agent_a = np.concatenate([x_base, score_col, probs_col], axis=1).astype(np.float32)
+
+        t0 = time.perf_counter()
+        symbols = sender.encode_to_symbols(x_agent_a)[0]
+        decoded = receiver.decode_symbols(symbols)
+        latency_ms = (time.perf_counter() - t0) * 1000.0
+
+        return SimpleNamespace(
+            message_id=f"MSG-{uuid.uuid4().hex[:8].upper()}",
+            timestamp=datetime.now(timezone.utc).isoformat(),
+            sender_id="agent_a_threat_detector",
+            receiver_id="agent_b_defense_analyst",
+            event_id=str(event.get("event_id", "EVT-UNKNOWN")),
+            original_event=dict(event),
+            anomaly_result=anom_info,
+            classifier_result=clf_info,
+            transmitted_symbols=symbols,
+            received_symbols=symbols,
+            formatted_message=decoded["formatted_message"],
+            channel_latency_ms=round(latency_ms, 4),
+            corrupted_slots=0,
+            dropped_slots=0,
+            decoded_prediction=decoded,
+            model_version=sender.model_version,
+        )
 
     def get_health(self) -> Dict[str, Any]:
         with self.lock:
@@ -252,33 +558,79 @@ class SAILBackendState:
     def analyze_incident(self, payload: Dict[str, Any]) -> Dict[str, Any]:
         with self.lock:
             incident_text = str(payload.get("incident_text", "")).strip()
+            custom_event = payload.get("custom_event")
             threat_type = payload.get("threat_type")
             device_id = payload.get("device_id")
             target_risk = payload.get("target_risk")
+            review_pass = max(0, int(payload.get("review_pass", 0)))
             input_mode = "structured_scenario"
 
-            if incident_text and not threat_type:
-                threat_type, parsed_dev, parsed_risk = _parse_incident_text_to_scenario(
-                    incident_text
+            if isinstance(custom_event, dict):
+                input_mode = "custom_telemetry"
+                dev = str(custom_event.get("device_id", "PC-04"))
+                if dev not in DEVICE_LIST:
+                    raise ValueError(f"Invalid device_id '{dev}'. Expected one of {DEVICE_LIST}.")
+                event = {
+                    "event_id": self.event_generator._allocate_event_id(),
+                    "device_id": dev,
+                    "failed_logins": max(0, min(100, int(custom_event.get("failed_logins", 0)))),
+                    "requests_per_minute": max(1.0, min(5000.0, float(custom_event.get("requests_per_minute", 45.0)))),
+                    "data_transfer_mb": max(0.5, min(10000.0, float(custom_event.get("data_transfer_mb", 30.0)))),
+                    "unusual_access": 1 if int(custom_event.get("unusual_access", 0)) else 0,
+                    "connection_frequency": max(1.0, min(1000.0, float(custom_event.get("connection_frequency", 12.0)))),
+                    "hour_of_day": max(0, min(23, int(custom_event.get("hour_of_day", 14)))),
+                    "event_duration": max(1.0, min(3600.0, float(custom_event.get("event_duration", 90.0)))),
+                    "label": 0,
+                    "threat_type": "custom_input",
+                    "risk_level": "unknown",
+                }
+                self.simulator.record_event_on_device(device_id=dev, is_suspicious=False)
+                self.simulator.save_state()
+            else:
+                if incident_text and not threat_type:
+                    threat_type, parsed_dev, parsed_risk = _parse_incident_text_to_scenario(
+                        incident_text
+                    )
+                    device_id = device_id or parsed_dev
+                    target_risk = target_risk or parsed_risk
+                    input_mode = "text_to_synthetic_event"
+
+                if threat_type and threat_type not in THREAT_TYPES:
+                    raise ValueError(f"Invalid threat_type '{threat_type}'.")
+                if device_id and device_id not in DEVICE_LIST:
+                    raise ValueError(f"Invalid device_id '{device_id}'.")
+
+                event = self.event_generator.generate_single_event(
+                    threat_type=threat_type,
+                    device_id=device_id,
+                    target_risk=target_risk,
                 )
-                device_id = device_id or parsed_dev
-                target_risk = target_risk or parsed_risk
-                input_mode = "text_to_synthetic_event"
+                self.simulator.save_state()
 
-            if threat_type and threat_type not in THREAT_TYPES:
-                raise ValueError(f"Invalid threat_type '{threat_type}'.")
-            if device_id and device_id not in DEVICE_LIST:
-                raise ValueError(f"Invalid device_id '{device_id}'.")
+            if incident_text:
+                event["incident_text"] = incident_text
+                event["threat_headline"] = _extract_threat_headline(
+                    incident_text, str(event.get("threat_type", "incident"))
+                )
 
-            event = self.event_generator.generate_single_event(
-                threat_type=threat_type,
-                device_id=device_id,
-                target_risk=target_risk,
-            )
-            self.simulator.save_state()
-
-            manager = self._get_agent_manager()
-            comm = manager.process_event(event)
+            # On supervisor re-review passes, evaluate multiple candidate samples through
+            # the real trained models and select the highest-confidence Agent B interpretation.
+            if review_pass >= 1 and not isinstance(custom_event, dict):
+                candidates = [self._run_event_through_agents(event)]
+                for _ in range(2):
+                    alt_event = self.event_generator.generate_single_event(
+                        threat_type=threat_type,
+                        device_id=device_id,
+                        target_risk=target_risk,
+                    )
+                    candidates.append(self._run_event_through_agents(alt_event))
+                comm = max(
+                    candidates,
+                    key=lambda c: float(c.decoded_prediction.get("overall_confidence", 0.0)),
+                )
+                self.simulator.save_state()
+            else:
+                comm = self._run_event_through_agents(event)
             rec = recommend_from_prediction(comm.decoded_prediction)
 
             req = self.gateway.submit_proposal(
@@ -315,6 +667,14 @@ class SAILBackendState:
                 "formatted_message": comm.formatted_message,
                 "channel_latency_ms": comm.channel_latency_ms,
                 "decoded_prediction": comm.decoded_prediction,
+                "review_pass": review_pass,
+                "precautions": self.get_precautions_for_threat(
+                    comm.decoded_prediction["predicted_threat"],
+                    review_pass=review_pass,
+                    event=comm.original_event,
+                    device_id=comm.decoded_prediction.get("predicted_device"),
+                    risk_level=comm.decoded_prediction.get("predicted_risk"),
+                ),
                 "recommendation": {
                     "action_id": req.action_id,
                     "recommended_action": rec.recommended_action,
@@ -330,8 +690,8 @@ class SAILBackendState:
 
     def decode_symbols(self, symbols: List[int]) -> Dict[str, Any]:
         with self.lock:
-            manager = self._get_agent_manager()
-            decoded = manager.decode_manual_symbols(symbols)
+            _, receiver = self._get_numpy_agents()
+            decoded = receiver.decode_symbols(symbols)
             rec = recommend_from_prediction(decoded)
             return {
                 "decoded": decoded,
@@ -355,8 +715,13 @@ class SAILBackendState:
             if decision == "approve":
                 self.gateway.approve(action_id, reviewer=reviewer, notes=notes)
                 outcome = self.executor.execute_approved_action(action_id)
+                req_obj = self.gateway.get_request(action_id)
+                key = f"{req_obj.predicted_threat}::{req_obj.proposed_action}"
+                counts = self._learned_measures.setdefault("approval_counts", {})
+                counts[key] = int(counts.get(key, 0)) + 1
+                self._save_learned_measures()
                 return {
-                    "request": self.gateway.get_request(action_id).to_dict(),
+                    "request": req_obj.to_dict(),
                     "simulation_outcome": outcome,
                     "network": self.simulator.get_network_status(),
                 }
@@ -494,6 +859,12 @@ def create_server(
                     if not isinstance(symbols, list):
                         raise ValueError("Request body must include integer list 'symbols'.")
                     res = backend.decode_symbols([int(s) for s in symbols])
+                    self._send_json(HTTPStatus.OK, res)
+                elif path == "/api/feedback/measure":
+                    threat_type = str(body.get("threat_type", "")).strip()
+                    measure = str(body.get("measure", "")).strip()
+                    incident_text = str(body.get("incident_text", "")).strip()
+                    res = backend.learn_measure(threat_type, measure, incident_text)
                     self._send_json(HTTPStatus.OK, res)
                 elif path.startswith("/api/approvals/") and path.endswith("/decision"):
                     parts = path.split("/")

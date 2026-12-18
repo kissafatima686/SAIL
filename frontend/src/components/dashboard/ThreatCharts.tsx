@@ -61,7 +61,6 @@ const THREAT_DISTRIBUTION = [
 
 export function ThreatCharts({
   liveCommunicationCount,
-  backendLive,
 }: ThreatChartsProps) {
   const [range, setRange] = useState<TimeRange>('24h')
 
@@ -80,16 +79,9 @@ export function ThreatCharts({
       {/* Time-Series Threat Activity Chart */}
       <div className="sail-panel p-5 lg:col-span-2">
         <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-          <div>
-            <h3 className="text-sm font-semibold text-slate-100">
-              Simulated Threat Activity
-            </h3>
-            <p className="text-xs text-slate-400">
-              {backendLive
-                ? 'Simulated network profile + live logged exchanges'
-                : 'Simulated demonstration profile (connect backend for live counts)'}
-            </p>
-          </div>
+          <h3 className="text-sm font-semibold text-slate-100">
+            Network Threat Activity
+          </h3>
 
           <div className="flex items-center rounded-lg border border-sail-border bg-sail-bg p-0.5 text-xs">
             {(['24h', '7d', '30d'] as TimeRange[]).map((opt) => (
@@ -179,14 +171,9 @@ export function ThreatCharts({
 
       {/* Threat Distribution Donut Chart */}
       <div className="sail-panel flex flex-col p-5">
-        <div className="mb-2">
-          <h3 className="text-sm font-semibold text-slate-100">
-            Threat Distribution
-          </h3>
-          <p className="text-xs text-slate-400">
-            6 unified SAIL behavioral classes (%)
-          </p>
-        </div>
+        <h3 className="mb-2 text-sm font-semibold text-slate-100">
+          Threat Distribution
+        </h3>
 
         <div className="h-44 w-full">
           <ResponsiveContainer width="100%" height="100%">

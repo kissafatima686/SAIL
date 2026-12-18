@@ -105,11 +105,14 @@ export function ThreatMonitoring() {
       if (deviceFilter !== 'all' && item.affected_device !== deviceFilter)
         return false
       if (statusFilter !== 'all' && liveStatus !== statusFilter) return false
+      const orig = item.original_event_summary ?? {}
+      const userHeadline = String(orig.threat_headline ?? orig.incident_text ?? '')
       if (
         q &&
         !item.event_id.toLowerCase().includes(q) &&
         !item.affected_device.toLowerCase().includes(q) &&
-        !threat.toLowerCase().includes(q)
+        !threat.toLowerCase().includes(q) &&
+        !userHeadline.toLowerCase().includes(q)
       ) {
         return false
       }
@@ -289,8 +292,30 @@ export function ThreatMonitoring() {
                       <td className="px-4 py-3 font-mono text-slate-200">
                         {item.affected_device}
                       </td>
-                      <td className="px-4 py-3 text-slate-100">
-                        {threat.replace(/_/g, ' ')}
+                      <td className="px-4 py-3 text-slate-100 max-w-[260px]">
+                        {(() => {
+                          const orig = item.original_event_summary ?? {}
+                          const headline = String(
+                            orig.threat_headline ?? orig.incident_text ?? '',
+                          ).trim()
+                          if (headline) {
+                            return (
+                              <div>
+                                <p className="font-medium text-slate-100 truncate" title={headline}>
+                                  {headline}
+                                </p>
+                                <p className="font-mono text-[10px] text-slate-400 capitalize">
+                                  {threat.replace(/_/g, ' ')}
+                                </p>
+                              </div>
+                            )
+                          }
+                          return (
+                            <span className="capitalize">
+                              {threat.replace(/_/g, ' ')}
+                            </span>
+                          )
+                        })()}
                       </td>
                       <td className="px-4 py-3">
                         <span

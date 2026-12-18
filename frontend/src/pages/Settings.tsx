@@ -60,24 +60,6 @@ export function Settings() {
 
   return (
     <div className="space-y-6">
-      <section className="sail-panel flex flex-wrap items-center justify-between gap-4 p-5">
-        <div>
-          <h2 className="text-xl font-bold text-slate-100">System Settings</h2>
-          <p className="text-xs text-slate-400">
-            Configure UI preferences, review read-only model architecture metadata,
-            and inspect live backend diagnostics.
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void loadHealth()}
-          className="inline-flex items-center gap-1.5 rounded-lg border border-sail-border bg-sail-panel px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/40"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          Re-Check Health
-        </button>
-      </section>
-
       <div className="grid gap-6 lg:grid-cols-2">
         {/* Read-Only Agent Architecture Settings */}
         <section className="sail-panel p-5 space-y-4">
@@ -187,14 +169,24 @@ export function Settings() {
             <Server className="h-4 w-4 text-emerald-400" />
             Live System Information &amp; Health Diagnostics
           </h3>
-          <button
-            type="button"
-            onClick={() => void handleResetSimulator()}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
-          >
-            <RotateCcw className="h-3.5 w-3.5" />
-            Reset Simulated Network Hosts
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => void loadHealth()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-sail-border bg-sail-panel px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-cyan-500/40"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+              Re-Check Health
+            </button>
+            <button
+              type="button"
+              onClick={() => void handleResetSimulator()}
+              className="inline-flex items-center gap-1.5 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
+            >
+              <RotateCcw className="h-3.5 w-3.5" />
+              Reset Simulated Hosts
+            </button>
+          </div>
         </div>
 
         {resetMsg && (
