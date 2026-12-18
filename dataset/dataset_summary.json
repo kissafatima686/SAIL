@@ -1,0 +1,37 @@
+{
+  "disclaimer": "Synthetic dataset generated from documented scenario distributions for controlled ML research. Does NOT represent real-world network traffic.",
+  "seed": 42,
+  "total_records": 12000,
+  "splits": {
+    "train": 8400,
+    "validation": 1800,
+    "test": 1800
+  },
+  "cross_split_feature_duplicates": 0,
+  "threat_distribution_train": {
+    "normal": 3346,
+    "login_anomaly": 1030,
+    "suspicious_access": 1029,
+    "unusual_traffic": 1020,
+    "suspicious_connection": 1004,
+    "unusual_data_transfer": 971
+  },
+  "risk_distribution_train": {
+    "low": 3346,
+    "high": 2155,
+    "critical": 1565,
+    "medium": 1334
+  },
+  "device_distribution_train": {
+    "PC-03": 1712,
+    "PC-04": 1694,
+    "PC-01": 1675,
+    "SRV-01": 1671,
+    "PC-02": 1648
+  },
+  "paths": {
+    "train": "D:\\kissa\\BS content\\Semester 6\\Machine learning\\lab\\lab final\\SAIL\\dataset\\train.csv",
+    "validation": "D:\\kissa\\BS content\\Semester 6\\Machine learning\\lab\\lab final\\SAIL\\dataset\\validation.csv",
+    "test": "D:\\kissa\\BS content\\Semester 6\\Machine learning\\lab\\lab final\\SAIL\\dataset\\test.csv"
+  }
+}

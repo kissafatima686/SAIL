@@ -1,0 +1,419 @@
+{
+  "anomaly_detection": {
+    "validation": {
+      "accuracy": 0.9894444444444445,
+      "precision": 0.9827586206896551,
+      "recall": 1.0,
+      "f1": 0.991304347826087,
+      "false_positive_rate": 0.026499302649930265,
+      "true_negatives": 698,
+      "false_positives": 19,
+      "false_negatives": 0,
+      "true_positives": 1083,
+      "confusion_matrix": [
+        [
+          698,
+          19
+        ],
+        [
+          0,
+          1083
+        ]
+      ],
+      "mean_score_normal": -0.07573172450065613,
+      "mean_score_suspicious": 0.1225590854883194
+    },
+    "test": {
+      "accuracy": 0.98,
+      "precision": 0.967828418230563,
+      "recall": 1.0,
+      "f1": 0.9836512261580381,
+      "false_positive_rate": 0.0502092050209205,
+      "true_negatives": 681,
+      "false_positives": 36,
+      "false_negatives": 0,
+      "true_positives": 1083,
+      "confusion_matrix": [
+        [
+          681,
+          36
+        ],
+        [
+          0,
+          1083
+        ]
+      ],
+      "mean_score_normal": -0.07361016422510147,
+      "mean_score_suspicious": 0.12306051701307297
+    }
+  },
+  "threat_classification": {
+    "validation": {
+      "accuracy": 0.9955555555555555,
+      "precision_macro": 0.9954931084904949,
+      "recall_macro": 0.993914857398451,
+      "f1_macro": 0.9946989320494485,
+      "f1_weighted": 0.9955528515664909,
+      "confusion_matrix": [
+        [
+          717,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          218,
+          0,
+          0,
+          2,
+          0
+        ],
+        [
+          0,
+          0,
+          217,
+          0,
+          1,
+          1
+        ],
+        [
+          0,
+          0,
+          0,
+          209,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          0,
+          217,
+          0
+        ],
+        [
+          0,
+          0,
+          1,
+          0,
+          0,
+          214
+        ]
+      ],
+      "classification_report": {
+        "normal": {
+          "precision": 0.9958333333333333,
+          "recall": 1.0,
+          "f1-score": 0.9979123173277662,
+          "support": 717.0
+        },
+        "login_anomaly": {
+          "precision": 1.0,
+          "recall": 0.990909090909091,
+          "f1-score": 0.9954337899543378,
+          "support": 220.0
+        },
+        "unusual_traffic": {
+          "precision": 0.9954128440366973,
+          "recall": 0.9908675799086758,
+          "f1-score": 0.9931350114416476,
+          "support": 219.0
+        },
+        "unusual_data_transfer": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 209.0
+        },
+        "suspicious_access": {
+          "precision": 0.9863636363636363,
+          "recall": 0.9863636363636363,
+          "f1-score": 0.9863636363636363,
+          "support": 220.0
+        },
+        "suspicious_connection": {
+          "precision": 0.9953488372093023,
+          "recall": 0.9953488372093023,
+          "f1-score": 0.9953488372093023,
+          "support": 215.0
+        },
+        "accuracy": 0.9955555555555555,
+        "macro avg": {
+          "precision": 0.9954931084904949,
+          "recall": 0.993914857398451,
+          "f1-score": 0.9946989320494485,
+          "support": 1800.0
+        },
+        "weighted avg": {
+          "precision": 0.9955599515800204,
+          "recall": 0.9955555555555555,
+          "f1-score": 0.9955528515664909,
+          "support": 1800.0
+        }
+      }
+    },
+    "test": {
+      "accuracy": 0.9977777777777778,
+      "precision_macro": 0.9985375064004097,
+      "recall_macro": 0.9969417011787195,
+      "f1_macro": 0.9977345005116932,
+      "f1_weighted": 0.9977737731727313,
+      "confusion_matrix": [
+        [
+          717,
+          0,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          220,
+          0,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          219,
+          0,
+          0,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          210,
+          0,
+          0
+        ],
+        [
+          3,
+          0,
+          0,
+          0,
+          216,
+          0
+        ],
+        [
+          0,
+          0,
+          0,
+          0,
+          1,
+          214
+        ]
+      ],
+      "classification_report": {
+        "normal": {
+          "precision": 0.9958333333333333,
+          "recall": 1.0,
+          "f1-score": 0.9979123173277662,
+          "support": 717.0
+        },
+        "login_anomaly": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 220.0
+        },
+        "unusual_traffic": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 219.0
+        },
+        "unusual_data_transfer": {
+          "precision": 1.0,
+          "recall": 1.0,
+          "f1-score": 1.0,
+          "support": 210.0
+        },
+        "suspicious_access": {
+          "precision": 0.9953917050691244,
+          "recall": 0.9863013698630136,
+          "f1-score": 0.9908256880733946,
+          "support": 219.0
+        },
+        "suspicious_connection": {
+          "precision": 1.0,
+          "recall": 0.9953488372093023,
+          "f1-score": 0.9976689976689976,
+          "support": 215.0
+        },
+        "accuracy": 0.9977777777777778,
+        "macro avg": {
+          "precision": 0.9985375064004097,
+          "recall": 0.9969417011787195,
+          "f1-score": 0.9977345005116932,
+          "support": 1800.0
+        },
+        "weighted avg": {
+          "precision": 0.9977796018945212,
+          "recall": 0.9977777777777778,
+          "f1-score": 0.9977737731727313,
+          "support": 1800.0
+        }
+      }
+    }
+  },
+  "risk_classification_baseline": {
+    "validation": {
+      "accuracy": 0.9166666666666666,
+      "precision_macro": 0.9015161751338925,
+      "recall_macro": 0.896529676463887,
+      "f1_macro": 0.8988867982068482,
+      "f1_weighted": 0.9167023423962897,
+      "confusion_matrix": [
+        [
+          717,
+          0,
+          0,
+          0
+        ],
+        [
+          2,
+          244,
+          39,
+          0
+        ],
+        [
+          1,
+          32,
+          395,
+          34
+        ],
+        [
+          0,
+          0,
+          42,
+          294
+        ]
+      ],
+      "classification_report": {
+        "low": {
+          "precision": 0.9958333333333333,
+          "recall": 1.0,
+          "f1-score": 0.9979123173277662,
+          "support": 717.0
+        },
+        "medium": {
+          "precision": 0.8840579710144928,
+          "recall": 0.856140350877193,
+          "f1-score": 0.8698752228163993,
+          "support": 285.0
+        },
+        "high": {
+          "precision": 0.8298319327731093,
+          "recall": 0.854978354978355,
+          "f1-score": 0.8422174840085288,
+          "support": 462.0
+        },
+        "critical": {
+          "precision": 0.8963414634146342,
+          "recall": 0.875,
+          "f1-score": 0.8855421686746988,
+          "support": 336.0
+        },
+        "accuracy": 0.9166666666666666,
+        "macro avg": {
+          "precision": 0.9015161751338925,
+          "recall": 0.896529676463887,
+          "f1-score": 0.8988867982068482,
+          "support": 1800.0
+        },
+        "weighted avg": {
+          "precision": 0.9169567257709024,
+          "recall": 0.9166666666666666,
+          "f1-score": 0.9167023423962897,
+          "support": 1800.0
+        }
+      }
+    },
+    "test": {
+      "accuracy": 0.9177777777777778,
+      "precision_macro": 0.90233313779901,
+      "recall_macro": 0.8976291152241019,
+      "f1_macro": 0.8998396866684867,
+      "f1_weighted": 0.9178753103285047,
+      "confusion_matrix": [
+        [
+          717,
+          0,
+          0,
+          0
+        ],
+        [
+          1,
+          242,
+          41,
+          0
+        ],
+        [
+          0,
+          32,
+          397,
+          34
+        ],
+        [
+          0,
+          0,
+          40,
+          296
+        ]
+      ],
+      "classification_report": {
+        "low": {
+          "precision": 0.9986072423398329,
+          "recall": 1.0,
+          "f1-score": 0.9993031358885017,
+          "support": 717.0
+        },
+        "medium": {
+          "precision": 0.8832116788321168,
+          "recall": 0.852112676056338,
+          "f1-score": 0.8673835125448028,
+          "support": 284.0
+        },
+        "high": {
+          "precision": 0.8305439330543933,
+          "recall": 0.857451403887689,
+          "f1-score": 0.8437832093517534,
+          "support": 463.0
+        },
+        "critical": {
+          "precision": 0.896969696969697,
+          "recall": 0.8809523809523809,
+          "f1-score": 0.8888888888888888,
+          "support": 336.0
+        },
+        "accuracy": 0.9177777777777778,
+        "macro avg": {
+          "precision": 0.90233313779901,
+          "recall": 0.8976291152241019,
+          "f1-score": 0.8998396866684867,
+          "support": 1800.0
+        },
+        "weighted avg": {
+          "precision": 0.9181984270733243,
+          "recall": 0.9177777777777778,
+          "f1-score": 0.9178753103285047,
+          "support": 1800.0
+        }
+      }
+    }
+  },
+  "plots": {
+    "anomaly_confusion_matrix": "D:\\kissa\\BS content\\Semester 6\\Machine learning\\lab\\lab final\\SAIL\\results\\anomaly_confusion_matrix.png",
+    "anomaly_score_distribution": "D:\\kissa\\BS content\\Semester 6\\Machine learning\\lab\\lab final\\SAIL\\results\\anomaly_score_distribution.png",
+    "threat_confusion_matrix": "D:\\kissa\\BS content\\Semester 6\\Machine learning\\lab\\lab final\\SAIL\\results\\threat_confusion_matrix.png"
+  }
+}

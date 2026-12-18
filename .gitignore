@@ -1,0 +1,29 @@
+# Python environments & caches
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.mypy_cache/
+.mplconfig/
+
+# Frontend build & dependencies
+frontend/node_modules/
+frontend/dist/
+
+# IDE / OS files
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# Generated runtime artifacts (keep .gitkeep and measured results charts/reports)
+dataset/*.csv
+models/*
+!models/.gitkeep
+logs/*
+!logs/.gitkeep
+!results/.gitkeep
+!results/*.png
+!results/*.json
