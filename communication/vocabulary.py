@@ -8,6 +8,13 @@ of Agent A (Sender) and Agent B (Receiver).
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Configurable discrete communication vocabulary (V=16, L=4, 16 bits = 2.0 Bytes) and formatting utilities.
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+# =========================
+
+
 from dataclasses import dataclass
 import math
 from typing import Sequence

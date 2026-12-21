@@ -15,6 +15,17 @@ SAFETY GUARANTEE:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Theros (USB Sentinel): detects real Windows removable USB drives via Win32 API, identifies harmless .sail test threats, and quarantines them into SAIL/quarantine/.
+# Key Libraries Used:
+#   - ctypes: ctypes (stdlib) — calling Windows Win32 GetDriveTypeW API to detect real removable USB drives
+#   - datetime: datetime (stdlib) — consistent UTC ISO-8601 timestamps across all audit logs
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - shutil: shutil (stdlib) — safely moving flagged USB test files into SAIL/quarantine/
+# =========================
+
+
 import ctypes
 from datetime import datetime, timezone
 import json

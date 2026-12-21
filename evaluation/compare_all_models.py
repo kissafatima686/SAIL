@@ -9,6 +9,19 @@ Produces:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Benchmarks 8 supervised ML classifiers and 4 unsupervised anomaly detectors on held-out test.csv and plots comparison charts.
+# Key Libraries Used:
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - time: time (stdlib) — measuring training duration and communication latency
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - matplotlib: Matplotlib — generating evaluation plots, confusion matrices, and training curves
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+#   - pandas: Pandas — loading, inspecting, and manipulating tabular CSV datasets
+#   - sklearn: Scikit-learn — Isolation Forest, Random Forest, preprocessing (StandardScaler/OneHotEncoder), and ML metrics
+# =========================
+
+
 import json
 import time
 from pathlib import Path

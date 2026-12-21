@@ -6,6 +6,14 @@ be enabled during robustness experiments in Phase 8 / Chunk 19.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Controlled symbol corruption and symbol dropout (-1) noise generators for robustness stress tests.
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 from dataclasses import dataclass
 from typing import Optional, Tuple
 

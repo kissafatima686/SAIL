@@ -11,6 +11,15 @@ Implements Section 13 of the Master Specification:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Tests zero-shot generalization by excluding 6 (threat, risk, device) combinations from training and evaluating on unseen tuples.
+# Key Libraries Used:
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+#   - pandas: Pandas — loading, inspecting, and manipulating tabular CSV datasets
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+# =========================
+
+
 from typing import Any, Dict, List, Sequence, Set, Tuple
 
 import numpy as np

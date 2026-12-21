@@ -10,6 +10,12 @@ strictly keeping these three layers separate:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Builds layered human supervision views keeping original telemetry, Oona encoded code, and Dos predictions strictly separated.
+# Key Libraries Used: Internal SAIL modules & Python standard library
+# =========================
+
+
 from typing import TYPE_CHECKING, Any, Dict
 
 from config import ACTION_DISPLAY_NAMES, RISK_DISPLAY_NAMES, THREAT_DISPLAY_NAMES

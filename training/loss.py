@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Multi-task communication loss (L_threat + L_risk + L_device) using summed Cross-Entropy.
+# Key Libraries Used:
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 from typing import Dict, Optional
 
 import torch

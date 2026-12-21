@@ -6,6 +6,15 @@ Enforces the strict architectural boundary: ONLY symbolic tensors matching
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Isolated symbolic communication channel delivering 4-symbol messages with optional noise injection and latency measurement.
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+#   - time: time (stdlib) — measuring training duration and communication latency
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 from dataclasses import dataclass
 import time
 from typing import Any, Dict, Optional, Sequence, Union

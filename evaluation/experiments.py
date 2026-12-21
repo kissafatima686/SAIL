@@ -19,6 +19,16 @@ Usage:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Runs 3-way protocol comparison, channel noise robustness sweeps (0-50%), and message-length ablation (L=2,3,4).
+# Key Libraries Used:
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - matplotlib: Matplotlib — generating evaluation plots, confusion matrices, and training curves
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+# =========================
+
+
 import json
 import os
 from pathlib import Path

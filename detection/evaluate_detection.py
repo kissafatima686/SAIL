@@ -12,6 +12,14 @@ Usage:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Evaluates Isolation Forest and Random Forest on held-out test.csv and generates confusion matrices & score distribution plots.
+# Key Libraries Used:
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+# =========================
+
+
 import json
 from pathlib import Path
 from typing import Any, Dict, Optional

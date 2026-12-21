@@ -18,6 +18,16 @@ Usage:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Supervised Random Forest 6-class threat classifier (99.78% Test Accuracy, 99.77% Macro-F1) + companion risk estimator.
+# Key Libraries Used:
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - joblib: Joblib — saving and loading trained Scikit-learn models & preprocessors to disk
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+#   - sklearn: Scikit-learn — Isolation Forest, Random Forest, preprocessing (StandardScaler/OneHotEncoder), and ML metrics
+# =========================
+
+
 from pathlib import Path
 from typing import Any, Dict, Optional
 

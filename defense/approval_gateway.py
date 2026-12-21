@@ -12,6 +12,17 @@ Enforces all safety and human-supervision rules:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Independent Human Approval Gateway ensuring consequential actions remain pending until explicitly approved and blocking rejected/unauthorized requests.
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+#   - datetime: datetime (stdlib) — consistent UTC ISO-8601 timestamps across all audit logs
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - uuid: uuid (stdlib) — generating unique MSG- and ACT- identifiers for audit logging
+# =========================
+
+
 from dataclasses import asdict, dataclass
 from datetime import datetime, timezone
 import json

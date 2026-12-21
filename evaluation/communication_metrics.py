@@ -9,6 +9,17 @@ Compares three communication protocols under identical information boundaries
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Computes receiver reconstruction accuracy, joint exact match, recommendation rate, message bytes, and Topographic Similarity (TopSim).
+# Key Libraries Used:
+#   - time: time (stdlib) — measuring training duration and communication latency
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+#   - pandas: Pandas — loading, inspecting, and manipulating tabular CSV datasets
+#   - sklearn: Scikit-learn — Isolation Forest, Random Forest, preprocessing (StandardScaler/OneHotEncoder), and ML metrics
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 import time
 from typing import TYPE_CHECKING, Any, Dict, List, Sequence, Tuple
 

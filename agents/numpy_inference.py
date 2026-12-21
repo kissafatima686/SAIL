@@ -10,6 +10,17 @@ Mathematically identical to `SenderAgent.eval()` and `ReceiverAgent.eval()`.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Pure-NumPy inference engine reading trained weights directly from sender.pt and receiver.pt with zero torch DLL dependency on Windows.
+# Key Libraries Used:
+#   - collections: collections (stdlib) — counting threat classes, actions, and log statistics
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - pickle: pickle (stdlib) — parsing checkpoint metadata inside .pt archives
+#   - zipfile: zipfile (stdlib) — reading trained float32 tensor weights directly from PyTorch .pt archives
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+# =========================
+
+
 from collections import OrderedDict
 import io
 from pathlib import Path

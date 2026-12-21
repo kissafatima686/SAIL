@@ -14,6 +14,18 @@ Usage:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Full 60-epoch PyTorch joint training loop with Gumbel-Softmax temperature annealing (2.0->0.5), validation checkpointing, and learning curves.
+# Key Libraries Used:
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - time: time (stdlib) — measuring training duration and communication latency
+#   - matplotlib: Matplotlib — generating evaluation plots, confusion matrices, and training curves
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 import copy
 import json
 import os

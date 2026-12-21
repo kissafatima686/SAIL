@@ -8,6 +8,16 @@ compiles it to `SAIL_Project_Report.pdf` using headless Microsoft Edge.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Compiles all real measured metrics and Matplotlib plots into the COMSATS-formatted SAIL_Project_Report.pdf.
+# Key Libraries Used:
+#   - base64: base64 (stdlib) — embedding Matplotlib PNG figures directly inside the PDF report
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - subprocess: subprocess (stdlib) — invoking headless Edge to render the COMSATS PDF report
+# =========================
+
+
 import base64
 import json
 from pathlib import Path

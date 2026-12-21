@@ -25,6 +25,15 @@ Usage:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: 13-option interactive Rich terminal application integrating simulation, ML detection, emergent communication, human approval, and audit logs.
+# Key Libraries Used:
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - rich: Rich — building formatted terminal menus, tables, and panels in main.py
+# =========================
+
+
 import json
 from pathlib import Path
 import re

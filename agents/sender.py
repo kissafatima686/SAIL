@@ -16,6 +16,15 @@ How gradients flow through discrete symbols:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Oona (Sender Agent) PyTorch MLP (19->64->64->4x16) encoding network events into 4 discrete learned symbols via Straight-Through Gumbel-Softmax.
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional

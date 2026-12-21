@@ -7,6 +7,12 @@ hardcoded or manually invented symbol dictionary.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Baseline decoders for Method A (Natural Language) and Method B (Manual Codebook) used in 3-way experimental comparisons.
+# Key Libraries Used: Internal SAIL modules & Python standard library
+# =========================
+
+
 from typing import Any, Dict, Sequence
 
 from agents.receiver import ReceiverAgent

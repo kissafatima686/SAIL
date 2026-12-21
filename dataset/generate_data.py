@@ -17,6 +17,16 @@ Usage:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Reproducible synthetic cybersecurity dataset generator (12,000 events, stratified 70/15/15 split, seed=42, zero cross-split duplicates).
+# Key Libraries Used:
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - pandas: Pandas — loading, inspecting, and manipulating tabular CSV datasets
+#   - sklearn: Scikit-learn — Isolation Forest, Random Forest, preprocessing (StandardScaler/OneHotEncoder), and ML metrics
+# =========================
+
+
 import json
 from pathlib import Path
 from typing import Any, Dict, Optional, Tuple

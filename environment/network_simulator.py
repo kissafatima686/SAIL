@@ -8,6 +8,16 @@ interacts with real computers.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Controlled local 5-host virtual organization network (PC-01..PC-04, SRV-01) with persistent JSON state.
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+#   - datetime: datetime (stdlib) — consistent UTC ISO-8601 timestamps across all audit logs
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+# =========================
+
+
 from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 import json

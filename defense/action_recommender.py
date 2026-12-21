@@ -8,6 +8,13 @@ through defense/approval_gateway.py.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Maps Dos decoded threat & risk predictions into proposed simulated defensive actions (separate from execution).
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+# =========================
+
+
 from dataclasses import dataclass
 from typing import Any, Dict
 

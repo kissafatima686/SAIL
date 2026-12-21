@@ -15,6 +15,15 @@ STRICT INFORMATION ISOLATION:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Dos (Receiver Agent) PyTorch Multi-Head MLP (64->64->3 heads) strictly isolated from raw data; decodes Threat, Risk, and Device from 4 symbols only.
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Sequence, Union

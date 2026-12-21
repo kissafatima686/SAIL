@@ -6,6 +6,14 @@ reproducible batches of events (for dataset creation and experiments).
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Generates individual or batch simulated network telemetry events from documented scenario distributions.
+# Key Libraries Used:
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+#   - pandas: Pandas — loading, inspecting, and manipulating tabular CSV datasets
+# =========================
+
+
 from typing import Any, Dict, List, Optional, Sequence, Set, Tuple
 
 import numpy as np

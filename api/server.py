@@ -24,6 +24,20 @@ Usage:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Local REST API bridge (port 8000) connecting the React SOC Web Dashboard to SAIL models, Theros USB Sentinel, approval gateway, and audit logs.
+# Key Libraries Used:
+#   - datetime: datetime (stdlib) — consistent UTC ISO-8601 timestamps across all audit logs
+#   - http: http.server (stdlib) — running SAIL local multi-threaded REST API bridge on port 8000
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - threading: threading (stdlib) — thread-safe locks for concurrent REST API requests
+#   - time: time (stdlib) — measuring training duration and communication latency
+#   - uuid: uuid (stdlib) — generating unique MSG- and ACT- identifiers for audit logging
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+# =========================
+
+
 from datetime import datetime, timezone
 from http import HTTPStatus
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer

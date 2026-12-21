@@ -8,6 +8,12 @@ SAFETY GUARANTEE:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Executes ONLY human-approved defensive actions inside the local simulated network environment.
+# Key Libraries Used: Internal SAIL modules & Python standard library
+# =========================
+
+
 from typing import Any, Dict, Optional
 
 from defense.approval_gateway import ApprovalGateway

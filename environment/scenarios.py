@@ -9,6 +9,14 @@ execution procedures.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Defines realistic statistical feature distributions and risk rules for all 6 simulated cybersecurity event categories.
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+# =========================
+
+
 from dataclasses import dataclass
 from typing import Any, Dict, Tuple
 

@@ -7,6 +7,14 @@ splits, and emergent communication hyperparameters.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Central project configuration: paths, 5 simulated hosts, 6 threat classes, 4 risk levels, seed=42, and communication hyperparameters (V=16, L=4).
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+# =========================
+
+
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Dict, Tuple

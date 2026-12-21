@@ -7,6 +7,15 @@ outcome without ever silently overwriting previous entries.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Application-level append-only JSONL audit logger recording every communication, approval decision, and USB quarantine event.
+# Key Libraries Used:
+#   - datetime: datetime (stdlib) — consistent UTC ISO-8601 timestamps across all audit logs
+#   - json: json (stdlib) — reading/writing structured JSON reports and append-only JSONL audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+# =========================
+
+
 from datetime import datetime, timezone
 import json
 from pathlib import Path

@@ -7,6 +7,13 @@ decision -> simulated outcome story for any specific event_id.
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: High-level monitoring service querying event stories, recent exchanges, and audit summaries.
+# Key Libraries Used:
+#   - collections: collections (stdlib) — counting threat classes, actions, and log statistics
+# =========================
+
+
 from collections import Counter
 from typing import TYPE_CHECKING, Any, Dict, List, Optional
 

@@ -2,6 +2,13 @@
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Optional reward utilities for emergent communication analysis.
+# Key Libraries Used:
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 from typing import Dict
 
 import torch

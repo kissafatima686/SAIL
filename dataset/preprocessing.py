@@ -12,6 +12,17 @@ Usage:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Leakage-free feature preprocessor fitting StandardScaler + OneHotEncoder strictly on train.csv (12 output dimensions).
+# Key Libraries Used:
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - joblib: Joblib — saving and loading trained Scikit-learn models & preprocessors to disk
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+#   - pandas: Pandas — loading, inspecting, and manipulating tabular CSV datasets
+#   - sklearn: Scikit-learn — Isolation Forest, Random Forest, preprocessing (StandardScaler/OneHotEncoder), and ML metrics
+# =========================
+
+
 from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 

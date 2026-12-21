@@ -11,6 +11,17 @@ Usage:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Orchestrates live PyTorch inference from Event -> Detector -> Oona -> Channel -> Dos.
+# Key Libraries Used:
+#   - dataclasses: dataclasses (stdlib) — clean typed configuration and result containers
+#   - datetime: datetime (stdlib) — consistent UTC ISO-8601 timestamps across all audit logs
+#   - pathlib: pathlib (stdlib) — cross-platform file and directory path handling
+#   - uuid: uuid (stdlib) — generating unique MSG- and ACT- identifiers for audit logging
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 from dataclasses import dataclass
 from datetime import datetime, timezone
 from pathlib import Path

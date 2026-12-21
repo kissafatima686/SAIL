@@ -9,6 +9,15 @@ Also provides leak-free feature assembly for Agent A:
 
 from __future__ import annotations
 
+# === SAIL MODULE GUIDE ===
+# Purpose: Prepares 5-fold out-of-fold (OOF) detector signals and runs the joint Oona <-> Dos communication game episodes.
+# Key Libraries Used:
+#   - numpy: NumPy — fast numerical arrays, synthetic distributions, and pure-NumPy inference
+#   - pandas: Pandas — loading, inspecting, and manipulating tabular CSV datasets
+#   - torch: PyTorch — deep learning framework for building & training Oona (Sender) and Dos (Receiver) MLPs from scratch
+# =========================
+
+
 from typing import Any, Dict, Optional, Tuple
 
 import numpy as np
