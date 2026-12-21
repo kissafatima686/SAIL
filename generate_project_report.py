@@ -969,6 +969,17 @@ COMMUNICATION CHANNEL (Clean / Symbol Corruption / Symbol Dropout)
       </tbody>
     </table>
 
+    <div class="callout">
+      <b>Google Colab Notebook (Complete ML Implementation):</b><br/>
+      <a href="https://colab.research.google.com/github/kissafatima686/SAIL/blob/main/SAIL_ML_Models_Colab.ipynb" style="color:#16537e; text-decoration:underline; word-break:break-all;">
+        https://colab.research.google.com/github/kissafatima686/SAIL/blob/main/SAIL_ML_Models_Colab.ipynb
+      </a><br/>
+      <b>GitHub Repository:</b>
+      <a href="https://github.com/kissafatima686/SAIL" style="color:#16537e; text-decoration:underline;">
+        https://github.com/kissafatima686/SAIL
+      </a>
+    </div>
+
     <pre class="arch-box"># 1. Start SAIL Python Backend API (Port 8000)
 cd SAIL
 .\\.venv\\Scripts\\python.exe -m api.server
