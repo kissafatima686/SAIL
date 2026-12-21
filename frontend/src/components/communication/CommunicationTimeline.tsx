@@ -4,10 +4,10 @@ import type { AnalyzeResponse } from '../../services/api'
 
 const PIPELINE_STEPS = [
   { id: 1, code: '01', label: 'Incident Received', group: 'input' as const },
-  { id: 2, code: '02', label: 'Agent A Processing', group: 'input' as const },
+  { id: 2, code: '02', label: 'Oona Processing', group: 'input' as const },
   { id: 3, code: '03', label: 'Symbolic Signal Generated', group: 'signal' as const },
   { id: 4, code: '04', label: 'Signal Transmitted', group: 'signal' as const },
-  { id: 5, code: '05', label: 'Agent B Decoding', group: 'interpretation' as const },
+  { id: 5, code: '05', label: 'Dos Decoding', group: 'interpretation' as const },
   { id: 6, code: '06', label: 'Threat Assessment Generated', group: 'interpretation' as const },
   { id: 7, code: '07', label: 'Recommendation Prepared', group: 'output' as const },
 ]
@@ -123,7 +123,7 @@ export function CommunicationTimeline({
           {!session ? (
             <p className="text-slate-400">
               Run an analysis below to inspect live telemetry, encoded symbols,
-              Agent B&apos;s neural interpretation, and the final recommendation.
+              Dos&apos;s neural interpretation, and the final recommendation.
             </p>
           ) : hoveredStep.group === 'input' ? (
             <div className="space-y-2.5">

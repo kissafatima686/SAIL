@@ -57,6 +57,12 @@ from dataset.preprocessing import DEFAULT_PREPROCESSOR_PATH, FeaturePreprocessor
 from defense.action_recommender import recommend_from_prediction
 from defense.approval_gateway import ApprovalGateway, UnauthorizedActionError
 from defense.simulated_actions import SimulatedDefenseExecutor
+from defense.usb_sentinel import (
+    delete_quarantined_file,
+    get_usb_sentinel_status,
+    quarantine_usb_threats,
+    seed_demo_threats_on_usb,
+)
 from detection.anomaly_detector import AnomalyDetector, DEFAULT_ANOMALY_MODEL_PATH
 from detection.threat_classifier import DEFAULT_CLASSIFIER_MODEL_PATH, ThreatClassifier
 from environment.event_generator import EventGenerator
@@ -825,6 +831,8 @@ def create_server(
                                 "communications": list(reversed(comms)),
                             },
                         )
+                elif path == "/api/usb/status":
+                    self._send_json(HTTPStatus.OK, get_usb_sentinel_status())
                 else:
                     self._send_json(
                         HTTPStatus.NOT_FOUND, {"error": f"Unknown endpoint: {path}"}
@@ -865,6 +873,31 @@ def create_server(
                     measure = str(body.get("measure", "")).strip()
                     incident_text = str(body.get("incident_text", "")).strip()
                     res = backend.learn_measure(threat_type, measure, incident_text)
+                    self._send_json(HTTPStatus.OK, res)
+                elif path == "/api/usb/seed":
+                    drive = str(body.get("drive", "")).strip()
+                    keys = body.get("threat_keys")
+                    res = seed_demo_threats_on_usb(
+                        drive, keys if isinstance(keys, list) else None
+                    )
+                    self._send_json(HTTPStatus.OK, res)
+                elif path == "/api/usb/quarantine":
+                    drive = body.get("drive")
+                    res = quarantine_usb_threats(str(drive) if drive else None)
+                    with backend.lock:
+                        for q in res.get("quarantined_files", []):
+                            backend.audit_logger.log_record(
+                                {
+                                    "record_type": "usb_quarantine",
+                                    **q,
+                                }
+                            )
+                    self._send_json(HTTPStatus.OK, res)
+                elif path == "/api/usb/quarantine/delete":
+                    qpath = str(body.get("quarantine_path", "")).strip()
+                    if not qpath:
+                        raise ValueError("Missing 'quarantine_path'.")
+                    res = delete_quarantined_file(qpath)
                     self._send_json(HTTPStatus.OK, res)
                 elif path.startswith("/api/approvals/") and path.endswith("/decision"):
                     parts = path.split("/")

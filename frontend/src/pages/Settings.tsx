@@ -201,8 +201,8 @@ export function Settings() {
             ['Dataset Splits (12k)', rawHealth?.dataset_available ? 'AVAILABLE' : 'UNVERIFIED', Boolean(rawHealth?.dataset_available)],
             ['Isolation Forest', rawHealth?.anomaly_detector_ready ? 'READY' : 'OFFLINE', Boolean(rawHealth?.anomaly_detector_ready)],
             ['Random Forest', rawHealth?.threat_classifier_ready ? 'READY' : 'OFFLINE', Boolean(rawHealth?.threat_classifier_ready)],
-            ['Agent A (sender.pt)', rawHealth?.agent_a_ready ? 'READY' : 'OFFLINE', Boolean(rawHealth?.agent_a_ready)],
-            ['Agent B (receiver.pt)', rawHealth?.agent_b_ready ? 'READY' : 'OFFLINE', Boolean(rawHealth?.agent_b_ready)],
+            ['Oona (sender.pt)', rawHealth?.agent_a_ready ? 'READY' : 'OFFLINE', Boolean(rawHealth?.agent_a_ready)],
+            ['Dos (receiver.pt)', rawHealth?.agent_b_ready ? 'READY' : 'OFFLINE', Boolean(rawHealth?.agent_b_ready)],
           ].map(([label, value, ok]) => (
             <div
               key={String(label)}

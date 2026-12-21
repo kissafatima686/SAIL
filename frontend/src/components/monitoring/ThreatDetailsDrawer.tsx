@@ -109,7 +109,7 @@ export function ThreatDetailsDrawer({
             </p>
 
             <p className="rounded-lg border border-violet-500/30 bg-violet-500/10 px-3 py-2 text-[11px] leading-relaxed text-violet-100">
-              <strong>Meaning (Agent B):</strong>{' '}
+              <strong>Meaning (Dos):</strong>{' '}
               <span className="uppercase font-semibold text-amber-300">
                 {item.decoded_prediction.predicted_risk}
               </span>{' '}

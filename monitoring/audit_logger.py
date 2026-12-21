@@ -52,6 +52,10 @@ class AuditLogger:
             fh.write(line + "\n")
         return payload
 
+    def log_record(self, record: Dict[str, Any]) -> Dict[str, Any]:
+        """Public append-only helper for structured audit records."""
+        return self._append_record(record)
+
     def log_communication(
         self,
         message_id: str,

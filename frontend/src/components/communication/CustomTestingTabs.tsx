@@ -110,7 +110,7 @@ export function CustomTestingTabs({
           >
             <span className={`h-2 w-2 rounded-full ${mode === 'symbols' ? 'bg-violet-400' : 'bg-violet-500/40'}`} />
             <Radio className="h-3.5 w-3.5" />
-            Decode Symbols (Agent B)
+            Decode Symbols (Dos)
           </button>
         </div>
       </div>
@@ -387,7 +387,7 @@ export function CustomTestingTabs({
           <p className="text-slate-400">
             Enter any 4 discrete symbol integers (<code className="font-mono text-violet-300">0–15</code>, or{' '}
             <code className="font-mono text-amber-300">-1</code> to test symbol dropout) and observe what your trained{' '}
-            <strong className="text-violet-300">Agent B (Receiver)</strong> predicts.
+            <strong className="text-violet-300">Dos (Receiver)</strong> predicts.
           </p>
 
           <div className="flex flex-wrap items-center gap-3">
@@ -418,7 +418,7 @@ export function CustomTestingTabs({
               className="mt-4 inline-flex items-center gap-2 rounded-lg bg-violet-500 px-4 py-2.5 text-xs font-semibold text-white shadow-glow-violet hover:bg-violet-400 disabled:opacity-50"
             >
               <Radio className="h-3.5 w-3.5" />
-              {decoding ? 'Decoding...' : 'Decode With Agent B'}
+              {decoding ? 'Decoding...' : 'Decode With Dos'}
             </button>
           </div>
 

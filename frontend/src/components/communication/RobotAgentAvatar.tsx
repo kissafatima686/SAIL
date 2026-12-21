@@ -1,12 +1,14 @@
 import { motion, useReducedMotion } from 'framer-motion'
 
 interface RobotAgentAvatarProps {
-  /** 'cyan' for Agent A (Sender), 'violet' for Agent B (Receiver) */
-  accent: 'cyan' | 'violet'
+  /** 'cyan' for Oona, 'violet' for Dos, 'emerald' for Theros */
+  accent: 'cyan' | 'violet' | 'emerald'
   /** True when this agent is actively processing / speaking / decoding */
   speaking: boolean
   /** True when this agent is waving hello during intro */
   waving?: boolean
+  /** True when a USB threat alarm is active — turns robot FULL RED and vibrates */
+  alarm?: boolean
   label: string
 }
 
@@ -14,17 +16,31 @@ export function RobotAgentAvatar({
   accent,
   speaking,
   waving = false,
+  alarm = false,
   label,
 }: RobotAgentAvatarProps) {
   const reducedMotion = useReducedMotion()
   const isCyan = accent === 'cyan'
 
-  const glowColor = isCyan ? '#22d3ee' : '#a78bfa'
-  const glowSoft = isCyan ? 'rgba(6, 182, 212, 0.45)' : 'rgba(139, 92, 246, 0.45)'
-  const bodyGradId = `robotBody-${accent}`
-  const headGradId = `robotHead-${accent}`
-  const visorGradId = `robotVisor-${accent}`
-  const armGradId = `robotArm-${accent}`
+  const glowColor = alarm
+    ? '#ef4444'
+    : accent === 'cyan'
+      ? '#22d3ee'
+      : accent === 'violet'
+        ? '#a78bfa'
+        : '#34d399'
+  const glowSoft = alarm
+    ? 'rgba(239, 68, 68, 0.65)'
+    : accent === 'cyan'
+      ? 'rgba(6, 182, 212, 0.45)'
+      : accent === 'violet'
+        ? 'rgba(139, 92, 246, 0.45)'
+        : 'rgba(16, 185, 129, 0.45)'
+  const idSuffix = `${accent}-${alarm ? 'alarm' : 'calm'}`
+  const bodyGradId = `robotBody-${idSuffix}`
+  const headGradId = `robotHead-${idSuffix}`
+  const visorGradId = `robotVisor-${idSuffix}`
+  const armGradId = `robotArm-${idSuffix}`
 
   return (
     <div
@@ -38,47 +54,56 @@ export function RobotAgentAvatar({
           background: `radial-gradient(circle, ${glowSoft} 0%, transparent 70%)`,
         }}
         animate={
-          speaking && !reducedMotion
-            ? { scale: [0.95, 1.15, 0.95], opacity: [0.5, 0.9, 0.5] }
+          (alarm || speaking) && !reducedMotion
+            ? {
+                scale: alarm ? [0.95, 1.24, 0.95] : [0.95, 1.15, 0.95],
+                opacity: alarm ? [0.65, 1, 0.65] : [0.5, 0.9, 0.5],
+              }
             : { scale: 1, opacity: 0.25 }
         }
-        transition={{ duration: 1.5, repeat: Infinity, ease: 'easeInOut' }}
+        transition={{ duration: alarm ? 0.55 : 1.5, repeat: Infinity, ease: 'easeInOut' }}
       />
 
       {/* Floating Robot SVG modeled after sleek hovering AI bot */}
       <motion.svg
         viewBox="0 0 200 215"
         overflow="visible"
-        className="relative z-10 h-36 w-36 drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)]"
+        className={`relative z-10 h-36 w-36 ${
+          alarm
+            ? 'drop-shadow-[0_0_22px_rgba(239,68,68,0.85)]'
+            : 'drop-shadow-[0_10px_18px_rgba(0,0,0,0.65)]'
+        }`}
         animate={
           reducedMotion
             ? undefined
-            : { y: speaking ? [-4, 2, -4] : [-2, 3, -2] }
+            : alarm
+              ? { x: [-3.5, 3.5, -3, 3, -2, 2, 0], rotate: [-2.5, 2.5, -2, 2, 0], y: [-3, 1, -3] }
+              : { y: speaking ? [-4, 2, -4] : [-2, 3, -2] }
         }
         transition={{
-          duration: speaking ? 1.4 : 2.8,
+          duration: alarm ? 0.36 : speaking ? 1.4 : 2.8,
           repeat: Infinity,
           ease: 'easeInOut',
         }}
       >
         <defs>
           <linearGradient id={headGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#f8fafc" />
-            <stop offset="65%" stopColor="#dce3ee" />
-            <stop offset="100%" stopColor="#aeb9cc" />
+            <stop offset="0%" stopColor={alarm ? '#fecaca' : '#f8fafc'} />
+            <stop offset="65%" stopColor={alarm ? '#ef4444' : '#dce3ee'} />
+            <stop offset="100%" stopColor={alarm ? '#991b1b' : '#aeb9cc'} />
           </linearGradient>
           <linearGradient id={bodyGradId} x1="15%" y1="0%" x2="85%" y2="100%">
-            <stop offset="0%" stopColor="#f1f5f9" />
-            <stop offset="55%" stopColor="#d3dce9" />
-            <stop offset="100%" stopColor="#94a3b8" />
+            <stop offset="0%" stopColor={alarm ? '#fca5a5' : '#f1f5f9'} />
+            <stop offset="55%" stopColor={alarm ? '#dc2626' : '#d3dce9'} />
+            <stop offset="100%" stopColor={alarm ? '#7f1d1d' : '#94a3b8'} />
           </linearGradient>
           <linearGradient id={armGradId} x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stopColor="#e2e8f0" />
-            <stop offset="100%" stopColor="#94a3b8" />
+            <stop offset="0%" stopColor={alarm ? '#f87171' : '#e2e8f0'} />
+            <stop offset="100%" stopColor={alarm ? '#7f1d1d' : '#94a3b8'} />
           </linearGradient>
           <radialGradient id={visorGradId} cx="50%" cy="35%" r="65%">
-            <stop offset="0%" stopColor="#12263a" />
-            <stop offset="65%" stopColor="#081320" />
+            <stop offset="0%" stopColor={alarm ? '#3b0a0a' : '#12263a'} />
+            <stop offset="65%" stopColor={alarm ? '#1f0505' : '#081320'} />
             <stop offset="100%" stopColor="#030712" />
           </radialGradient>
         </defs>

@@ -23,7 +23,7 @@ const EXPERIMENT_DETAILS: Record<string, SectionDetailInfo> = {
     title: 'Symbol Corruption Robustness (0% – 50%)',
     category: 'Experiment',
     purpose: [
-      'Tests if Doss can still understand Oona when digits get changed by noise.',
+      'Tests if Dos can still understand Oona when digits get changed by noise.',
       'Checks real-world reliability over a noisy channel.',
     ],
     outcome: [
@@ -40,7 +40,7 @@ const EXPERIMENT_DETAILS: Record<string, SectionDetailInfo> = {
     category: 'Experiment',
     purpose: [
       'Tests what happens when some digits are missing/dropped (-1) in transit.',
-      'Checks if Agent B can still predict the right threat from partial codes.',
+      'Checks if Dos can still predict the right threat from partial codes.',
     ],
     outcome: [
       'At 25% dropout: SAIL retains 72.11% vs Manual Codebook 53.61%.',

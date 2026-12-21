@@ -6,6 +6,7 @@ import { AgentCommunication } from './pages/AgentCommunication'
 import { Dashboard } from './pages/Dashboard'
 import { Experiments } from './pages/Experiments'
 import { Profile } from './pages/Profile'
+import { Quarantine } from './pages/Quarantine'
 import { Reports } from './pages/Reports'
 import { Settings } from './pages/Settings'
 import { ThreatMonitoring } from './pages/ThreatMonitoring'
@@ -19,6 +20,7 @@ export function App() {
             <Route path="/" element={<Dashboard />} />
             <Route path="/communication" element={<AgentCommunication />} />
             <Route path="/threats" element={<ThreatMonitoring />} />
+            <Route path="/quarantine" element={<Quarantine />} />
             <Route path="/logs" element={<ActivityLogs />} />
             <Route path="/reports" element={<Reports />} />
             <Route path="/experiments" element={<Experiments />} />

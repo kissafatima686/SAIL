@@ -21,7 +21,7 @@ function getAudioContext(): AudioContext | null {
   return sharedCtx
 }
 
-export type BeepKind = 'sendA' | 'sendB' | 'confirm' | 'decoded' | 'intro'
+export type BeepKind = 'sendA' | 'sendB' | 'confirm' | 'decoded' | 'intro' | 'alarm' | 'resolved'
 
 export function playAgentBeep(kind: BeepKind, enabled = true): void {
   if (!enabled) return
@@ -72,6 +72,18 @@ export function playAgentBeep(kind: BeepKind, enabled = true): void {
     } else if (kind === 'intro') {
       // Gentle greeting pop
       playTone(620, 0, 0.06, 0.045, 'sine')
+    } else if (kind === 'alarm') {
+      // Loud, rapid high-urgency red-alert siren when USB threat is detected
+      playTone(1040, 0.0, 0.12, 0.28, 'square')
+      playTone(740, 0.13, 0.12, 0.26, 'sawtooth')
+      playTone(1180, 0.26, 0.12, 0.28, 'square')
+      playTone(740, 0.39, 0.12, 0.26, 'sawtooth')
+      playTone(1240, 0.52, 0.16, 0.3, 'square')
+    } else if (kind === 'resolved') {
+      // Clean resolution chime when Theros quarantines USB threats
+      playTone(523.25, 0, 0.09, 0.07, 'sine')
+      playTone(659.25, 0.09, 0.09, 0.07, 'sine')
+      playTone(783.99, 0.18, 0.18, 0.08, 'sine')
     }
   } catch {
     // Ignore audio errors if blocked by browser policy

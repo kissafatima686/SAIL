@@ -30,12 +30,12 @@ const REPORT_DETAILS: Record<string, SectionDetailInfo> = {
     category: 'Report',
     purpose: [
       'Checks how accurately SAIL spots unusual network activity.',
-      'Tests threat classification before Agent A sends any code.',
+      'Tests threat classification before Oona sends any code.',
     ],
     outcome: [
       'Tested on 1,800 unseen events from test.csv.',
       'Isolation Forest F1: 98.37% · Random Forest Macro-F1: 99.77%.',
-      'Gives Agent A clean, reliable inputs to encode.',
+      'Gives Oona clean, reliable inputs to encode.',
     ],
     algorithm: [
       'Isolation Forest — finds abnormal events (trained on normal data).',
@@ -62,7 +62,7 @@ const REPORT_DETAILS: Record<string, SectionDetailInfo> = {
     title: 'Emergent Communication Loss Curve',
     category: 'Report',
     purpose: [
-      'Tracks how much error Oona and Doss make during training.',
+      'Tracks how much error Oona and Dos make during training.',
       'Checks whether both agents actually learn over 60 epochs.',
     ],
     outcome: [
@@ -75,11 +75,11 @@ const REPORT_DETAILS: Record<string, SectionDetailInfo> = {
     ],
   },
   receiverAcc: {
-    title: 'Agent B Receiver Reconstruction Accuracy',
+    title: 'Dos Receiver Reconstruction Accuracy',
     category: 'Report',
     purpose: [
-      'Measures how well Doss (Agent B) understands Oona’s 4-digit code.',
-      'Doss only sees the 4 digits — never the raw network data.',
+      'Measures how well Dos understands Oona’s 4-digit code.',
+      'Dos only sees the 4 digits — never the raw network data.',
     ],
     outcome: [
       'Before training: only 1.00% joint accuracy (random guessing).',
@@ -438,7 +438,7 @@ export function Reports() {
           <div className="sail-panel p-5">
             <div className="mb-3 flex items-center justify-between gap-2">
               <h3 className="text-sm font-semibold text-slate-100">
-                Agent B Receiver Reconstruction Accuracy (Validation)
+                Dos Receiver Reconstruction Accuracy (Validation)
               </h3>
               <button
                 type="button"

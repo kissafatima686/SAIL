@@ -1,0 +1,115 @@
+{
+  "test_samples": 1800,
+  "classifiers": [
+    {
+      "model": "Random Forest (SAIL)",
+      "accuracy": 0.9983,
+      "precision_macro": 0.9983,
+      "recall_macro": 0.9977,
+      "f1_macro": 0.998,
+      "train_seconds": 2.52,
+      "test_latency_ms": 57.2
+    },
+    {
+      "model": "Extra Trees",
+      "accuracy": 0.9967,
+      "precision_macro": 0.9965,
+      "recall_macro": 0.9959,
+      "f1_macro": 0.9962,
+      "train_seconds": 1.523,
+      "test_latency_ms": 81.32
+    },
+    {
+      "model": "Gradient Boosting",
+      "accuracy": 0.9967,
+      "precision_macro": 0.9965,
+      "recall_macro": 0.9954,
+      "f1_macro": 0.9959,
+      "train_seconds": 13.189,
+      "test_latency_ms": 21.06
+    },
+    {
+      "model": "Decision Tree",
+      "accuracy": 0.99,
+      "precision_macro": 0.9879,
+      "recall_macro": 0.9888,
+      "f1_macro": 0.9883,
+      "train_seconds": 0.046,
+      "test_latency_ms": 0.79
+    },
+    {
+      "model": "K-Nearest Neighbors (K=5)",
+      "accuracy": 0.9811,
+      "precision_macro": 0.9809,
+      "recall_macro": 0.9755,
+      "f1_macro": 0.9781,
+      "train_seconds": 0.027,
+      "test_latency_ms": 80.44
+    },
+    {
+      "model": "Linear SVM",
+      "accuracy": 0.9911,
+      "precision_macro": 0.9893,
+      "recall_macro": 0.9899,
+      "f1_macro": 0.9896,
+      "train_seconds": 0.058,
+      "test_latency_ms": 0.89
+    },
+    {
+      "model": "Logistic Regression",
+      "accuracy": 0.995,
+      "precision_macro": 0.9947,
+      "recall_macro": 0.9936,
+      "f1_macro": 0.9942,
+      "train_seconds": 0.131,
+      "test_latency_ms": 1.83
+    },
+    {
+      "model": "Gaussian Naive Bayes",
+      "accuracy": 0.9828,
+      "precision_macro": 0.9769,
+      "recall_macro": 0.9837,
+      "f1_macro": 0.9801,
+      "train_seconds": 0.015,
+      "test_latency_ms": 4.71
+    }
+  ],
+  "anomaly_detectors": [
+    {
+      "model": "Isolation Forest (SAIL)",
+      "accuracy": 0.98,
+      "precision": 0.9678,
+      "recall": 1.0,
+      "f1": 0.9837,
+      "false_positive_rate": 0.0502,
+      "train_seconds": 0.564
+    },
+    {
+      "model": "Local Outlier Factor",
+      "accuracy": 0.9067,
+      "precision": 0.958,
+      "recall": 0.8837,
+      "f1": 0.9193,
+      "false_positive_rate": 0.0586,
+      "train_seconds": 0.148
+    },
+    {
+      "model": "One-Class SVM (RBF)",
+      "accuracy": 0.9789,
+      "precision": 0.9669,
+      "recall": 0.9991,
+      "f1": 0.9827,
+      "false_positive_rate": 0.0516,
+      "train_seconds": 0.061
+    },
+    {
+      "model": "Elliptic Envelope",
+      "accuracy": 0.98,
+      "precision": 0.9687,
+      "recall": 0.9991,
+      "f1": 0.9836,
+      "false_positive_rate": 0.0488,
+      "train_seconds": 0.653
+    }
+  ]
+}

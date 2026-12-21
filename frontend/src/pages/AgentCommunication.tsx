@@ -8,18 +8,24 @@ import {
   RotateCcw,
   SearchCheck,
   ShieldAlert,
+  Usb,
   XCircle,
 } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { AgentChannelVisualizer } from '../components/communication/AgentChannelVisualizer'
 import { CommunicationTimeline } from '../components/communication/CommunicationTimeline'
 import { CustomTestingTabs } from '../components/communication/CustomTestingTabs'
+import { TherosUsbPanel } from '../components/communication/TherosUsbPanel'
 import {
   analyzeIncident,
+  fetchUsbStatus,
+  quarantineUsbThreats,
   submitApprovalDecision,
   type AnalyzeResponse,
   type CustomTelemetryInput,
+  type UsbStatusResponse,
 } from '../services/api'
+import { playAgentBeep } from '../utils/sound'
 
 const EXAMPLE_SCENARIOS = [
   {
@@ -112,6 +118,14 @@ export function AgentCommunication() {
   const [decisionFeedback, setDecisionFeedback] = useState<string | null>(null)
   const [confirmApproveOpen, setConfirmApproveOpen] = useState(false)
 
+  // Theros USB Sentinel live polling state
+  const [usbStatus, setUsbStatus] = useState<UsbStatusResponse | null>(null)
+  const [usbBusy, setUsbBusy] = useState(false)
+  const [usbResolutionMsg, setUsbResolutionMsg] = useState<string | null>(null)
+  const lastUsbFingerprintRef = useRef<string>('')
+  const autoResolveTimerRef = useRef<number | null>(null)
+  const usbPanelRef = useRef<HTMLDivElement | null>(null)
+
   // Step-by-step progression timer (stages 1 -> 7) when a real session is active
   useEffect(() => {
     if (!session || paused || stage === 0 || stage >= 7) return
@@ -122,14 +136,88 @@ export function AgentCommunication() {
     return () => window.clearTimeout(id)
   }, [session, paused, stage])
 
-  const startSessionVisualization = (res: AnalyzeResponse) => {
+  const startSessionVisualization = useCallback((res: AnalyzeResponse) => {
     setSession(res)
     setHistory((prev) => [res, ...prev.filter((h) => h.message_id !== res.message_id)].slice(0, 12))
     setDecisionFeedback(null)
     setConfirmApproveOpen(false)
     setPaused(false)
     setStage(1)
-  }
+  }, [])
+
+  const handleResolveUsb = useCallback(async (drive?: string) => {
+    if (autoResolveTimerRef.current !== null) {
+      window.clearTimeout(autoResolveTimerRef.current)
+      autoResolveTimerRef.current = null
+    }
+    setUsbBusy(true)
+    setErrorMsg(null)
+    try {
+      const res = await quarantineUsbThreats(drive)
+      playAgentBeep('resolved', true)
+      const names = res.quarantined_files
+        .map((q) => `${q.attack_name} (${q.original_path})`)
+        .join(', ')
+      setUsbResolutionMsg(
+        `Theros automatically resolved & quarantined ${res.quarantined_count} USB threat(s): ${names || 'cleaned'} → moved to Quarantine Vault!`,
+      )
+      lastUsbFingerprintRef.current = ''
+      const updated = await fetchUsbStatus()
+      setUsbStatus(updated)
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : 'Theros USB quarantine failed')
+    } finally {
+      setUsbBusy(false)
+    }
+  }, [])
+
+  const pollUsbStatus = useCallback(async () => {
+    try {
+      const status = await fetchUsbStatus()
+      setUsbStatus(status)
+      if (status.alarm_active && status.findings.length > 0) {
+        const fp = status.findings.map((f) => f.file_path).sort().join('|')
+        if (fp !== lastUsbFingerprintRef.current) {
+          lastUsbFingerprintRef.current = fp
+          setUsbResolutionMsg(null)
+          const first = status.findings[0]
+          try {
+            const res = await analyzeIncident({
+              incident_text: `USB ${first.drive} ${first.attack_name} detected (${first.file_name})`,
+              custom_event: first.telemetry_profile,
+            })
+            startSessionVisualization(res)
+          } catch {
+            // keep USB alarm active even if neural pipeline call fails
+          }
+          // Auto-resolve by Theros after 10s so the user sees the Red Alarm,
+          // vibrate, siren beep & 3-agent discussion, then Theros cleans automatically.
+          if (autoResolveTimerRef.current !== null) {
+            window.clearTimeout(autoResolveTimerRef.current)
+          }
+          autoResolveTimerRef.current = window.setTimeout(() => {
+            autoResolveTimerRef.current = null
+            void handleResolveUsb(first.drive)
+          }, 10000)
+        }
+      } else {
+        lastUsbFingerprintRef.current = ''
+      }
+    } catch {
+      // Backend offline — ignore silently
+    }
+  }, [startSessionVisualization, handleResolveUsb])
+
+  useEffect(() => {
+    void pollUsbStatus()
+    const id = window.setInterval(() => void pollUsbStatus(), 3000)
+    return () => {
+      window.clearInterval(id)
+      if (autoResolveTimerRef.current !== null) {
+        window.clearTimeout(autoResolveTimerRef.current)
+      }
+    }
+  }, [pollUsbStatus])
 
   const handleAnalyze = async () => {
     setSubmitting(true)
@@ -322,6 +410,25 @@ export function AgentCommunication() {
           )}
           <button
             type="button"
+            onClick={() => {
+              void pollUsbStatus()
+              usbPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+            }}
+            className={`inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
+              usbStatus?.alarm_active
+                ? 'border-red-500 bg-red-600 text-white animate-pulse hover:bg-red-500'
+                : usbStatus?.usb_connected
+                  ? 'border-emerald-500/45 bg-emerald-500/15 text-emerald-300 hover:bg-emerald-500/25'
+                  : 'border-cyan-500/40 bg-cyan-500/10 text-cyan-200 hover:bg-cyan-500/20'
+            }`}
+          >
+            <Usb className="h-3.5 w-3.5" />
+            {usbStatus?.alarm_active
+              ? `USB Alarm (${usbStatus.findings.length})`
+              : 'Scan USB'}
+          </button>
+          <button
+            type="button"
             onClick={handleReset}
             className="inline-flex items-center gap-1.5 rounded-lg border border-sail-border bg-sail-panel px-3 py-1.5 text-xs font-medium text-slate-200 hover:border-slate-500"
           >
@@ -411,8 +518,24 @@ export function AgentCommunication() {
         </div>
       )}
 
-      {/* Central Animated Two-Agent Visualizer + Separate Incoming/Received Event Tables */}
-      <AgentChannelVisualizer session={session} stage={stage} paused={paused} />
+      {/* Central Animated Three-Agent Visualizer (Oona <-> Dos <-> Theros) */}
+      <AgentChannelVisualizer
+        session={session}
+        stage={stage}
+        paused={paused}
+        usbAlarm={Boolean(usbStatus?.alarm_active)}
+        usbThreatCount={usbStatus?.findings.length ?? 0}
+      />
+
+      {/* Theros USB Sentinel Live Detection, Attack Details & Quarantine Resolution */}
+      <div ref={usbPanelRef}>
+        <TherosUsbPanel
+          usbStatus={usbStatus}
+          busy={usbBusy}
+          resolutionMsg={usbResolutionMsg}
+          onRefresh={() => void pollUsbStatus()}
+        />
+      </div>
 
       {/* G. Final Result & Independent Human Approval Panel */}
       {session && stage >= 7 && (

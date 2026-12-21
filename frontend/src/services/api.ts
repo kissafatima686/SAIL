@@ -236,6 +236,116 @@ export async function teachAgentMeasure(
   return res.json()
 }
 
+export interface UsbThreatFinding {
+  threat_key: string
+  signature: string
+  attack_name: string
+  mapped_threat_type: string
+  risk_level: string
+  severity_score: number
+  drive: string
+  file_name: string
+  file_path: string
+  file_size_bytes: number
+  behavior: string
+  potential_impact: string
+  theros_remediation: string
+  telemetry_profile: CustomTelemetryInput
+}
+
+export interface UsbDriveInfo {
+  drive: string
+  letter: string
+  label: string
+  threat_count: number
+  status: 'clean' | 'infected_alert'
+  findings: UsbThreatFinding[]
+}
+
+export interface UsbQuarantineRecord {
+  timestamp: string
+  resolved_by: string
+  drive: string
+  attack_name: string
+  threat_key: string
+  risk_level?: string
+  severity_score?: number
+  signature?: string
+  file_size_bytes?: number
+  behavior?: string
+  potential_impact?: string
+  theros_remediation?: string
+  original_path: string
+  quarantine_path: string
+  status: string
+}
+
+export interface UsbStatusResponse {
+  usb_connected: boolean
+  alarm_active: boolean
+  drives: UsbDriveInfo[]
+  findings: UsbThreatFinding[]
+  quarantine_history: UsbQuarantineRecord[]
+}
+
+export async function fetchUsbStatus(): Promise<UsbStatusResponse> {
+  const res = await fetch(`${API_BASE_URL}/usb/status`, {
+    headers: { Accept: 'application/json' },
+  })
+  if (!res.ok) {
+    throw new Error(`USB status failed (HTTP ${res.status})`)
+  }
+  return res.json()
+}
+
+export async function seedUsbDemoThreats(
+  drive: string,
+  threat_keys?: string[],
+): Promise<{ drive: string; created_files: Array<{ attack_name: string; file_path: string }> }> {
+  const res = await fetch(`${API_BASE_URL}/usb/seed`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ drive, threat_keys }),
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.error ?? `Failed to seed USB demo files (HTTP ${res.status})`)
+  }
+  return res.json()
+}
+
+export async function quarantineUsbThreats(drive?: string): Promise<{
+  quarantined_count: number
+  quarantined_files: UsbQuarantineRecord[]
+  quarantine_dir: string
+}> {
+  const res = await fetch(`${API_BASE_URL}/usb/quarantine`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify(drive ? { drive } : {}),
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.error ?? `USB quarantine failed (HTTP ${res.status})`)
+  }
+  return res.json()
+}
+
+export async function deleteQuarantinedFile(
+  quarantine_path: string,
+): Promise<{ deleted: string; remaining_count: number }> {
+  const res = await fetch(`${API_BASE_URL}/usb/quarantine/delete`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ quarantine_path }),
+  })
+  if (!res.ok) {
+    const body = await res.json().catch(() => ({}))
+    throw new Error(body.error ?? `Delete failed (HTTP ${res.status})`)
+  }
+  return res.json()
+}
+
 export async function analyzeIncident(payload: {
   incident_text?: string
   threat_type?: string

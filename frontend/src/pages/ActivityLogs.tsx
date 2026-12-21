@@ -28,8 +28,8 @@ type LogTab =
 
 const LOG_TABS: Array<{ id: LogTab; label: string }> = [
   { id: 'all', label: 'All Logs' },
-  { id: 'agent_a', label: 'Agent A Logs' },
-  { id: 'agent_b', label: 'Agent B Logs' },
+  { id: 'agent_a', label: 'Oona Logs' },
+  { id: 'agent_b', label: 'Dos Logs' },
   { id: 'communication', label: 'Communication Logs' },
   { id: 'detection', label: 'Threat Detection' },
   { id: 'approval', label: 'Human Approval' },
@@ -120,8 +120,8 @@ function downloadAuditPdf(title: string, items: AuditLogRecord[]) {
         <th>#</th>
         <th>Timestamp</th>
         <th>Event ID</th>
-        <th>Agent A Code &amp; Input</th>
-        <th>Agent B Code</th>
+        <th>Oona Code &amp; Input</th>
+        <th>Dos Code</th>
         <th>Decoded Slots (Words)</th>
         <th>Solution</th>
       </tr>
@@ -367,8 +367,8 @@ export function ActivityLogs() {
                   <th className="px-4 py-3">Time</th>
                   <th className="px-4 py-3">Event</th>
                   <th className="px-4 py-3">Type</th>
-                  <th className="px-4 py-3">Agent A Code</th>
-                  <th className="px-4 py-3">Agent B Code</th>
+                  <th className="px-4 py-3">Oona Code</th>
+                  <th className="px-4 py-3">Dos Code</th>
                   <th className="px-4 py-3">Decoded Meaning</th>
                   <th className="px-4 py-3 text-right">Inspect</th>
                 </tr>
@@ -575,7 +575,7 @@ export function ActivityLogs() {
                         {/* Agent A Encoded Slots */}
                         <div className="overflow-hidden rounded-lg border border-cyan-500/35 bg-sail-surface/60">
                           <div className="flex items-center justify-between border-b border-cyan-500/25 bg-cyan-500/10 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-cyan-300">
-                            <span>Agent A Encoded Slots</span>
+                            <span>Oona Encoded Slots</span>
                             <span className="font-mono text-cyan-200">
                               [{digits.join(' | ')}]
                             </span>
@@ -608,7 +608,7 @@ export function ActivityLogs() {
                         {/* Agent B Decoded Slots */}
                         <div className="overflow-hidden rounded-lg border border-violet-500/35 bg-sail-surface/60">
                           <div className="flex items-center justify-between border-b border-violet-500/25 bg-violet-500/10 px-3 py-2 text-[10px] font-semibold uppercase tracking-wider text-violet-300">
-                            <span>Agent B Decoded Slots</span>
+                            <span>Dos Decoded Slots</span>
                             <span className="font-mono text-amber-300">
                               [{digits.join(' | ')}]
                             </span>
